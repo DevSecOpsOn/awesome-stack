@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  inngest:
+    image: inngest/inngest:latest
+    restart: unless-stopped
+    environment:
+      - INNGEST_API_KEY=localdevkey
+    command: ["start-dev"]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.inngest.rule=Host(`inngest.local`)"
+      - "traefik.http.routers.inngest.entrypoints=web"
+      - "traefik.http.services.inngest.loadbalancer.server.port=3000"
+    networks:
+      - compose2swarm
+      - swarm2swarm
+
+networks:
+  compose2swarm:
+    external: true
+  swarm2swarm:
+    external: true

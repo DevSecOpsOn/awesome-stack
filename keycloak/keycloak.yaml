@@ -1,0 +1,47 @@
+version: "3.8"
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    deploy:
+      labels:
+        - sablier.enable=true
+        - sablier.group=security
+        - "traefik.enable=true"
+        - "traefik.http.routers.keycloak.entrypoints=web"
+        - "traefik.http.routers.keycloak.rule=Host(`keycloak.local`)"
+        - "traefik.http.services.keycloak.loadbalancer.server.port=8080"
+      replicas: 1
+      mode: replicated
+      endpoint_mode: vip
+      update_config:
+        parallelism: 1
+        failure_action: rollback
+        delay: 15s
+      restart_policy:
+        condition: any
+      resources:
+        limits:
+          memory: 1G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "200k"
+        max-file: "10"
+    environment:
+      KC_DB: "dev-file"
+      # KC_DB_URL: "jdbc:postgresql://postgres:5432/keycloak"
+      KC_DB_USERNAME: "root"
+      KC_DB_PASSWORD: "${DOCKER_SECRET_DB}"
+      KEYCLOAK_ADMIN: "admin"
+      KEYCLOAK_ADMIN_PASSWORD: "${DOCKER_SECRET_DB}"
+    command: start-dev
+    networks:
+      - compose2swarm
+      - swarm2swarm
+
+networks:
+  compose2swarm:
+    external: true
+  swarm2swarm:
+    external: true
