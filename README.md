@@ -66,6 +66,8 @@ reverse proxy
 - [traefik](traefik) - Cloud-native, GitOps-driven API runtime solutions for demanding DevOps and Platform Engineers with diverse use-cases, environments, and deployment models.
 - [vault + consul](vault) - Secure, store, and tightly control access to tokens, passwords, certificates, encryption keys for protecting secrets, and other sensitive data using a UI, CLI, or HTTP API.
 - [watchtower](watchtower) - Watchtower is an application that will monitor your running Docker containers and watch for changes to the images that those containers were originally started from.
+`- [keycloak] - Secure, highly scalable Identity and Access Management solution.
+`- [inngest] - Event-driven serverless framework for background functions.
 - [webhookrelay](webhookrelay) - Webhook Relay is a secure tunneling solution that provides: Webhook Forwarding &Bidirectional Tunnelling.
 
 ### Docker Stack single service (non integrated)

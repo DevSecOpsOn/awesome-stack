@@ -7,7 +7,7 @@ SWARM_ADDR_ := $(shell ifconfig | grep -E "inet 192.168.2" | awk '{print $$2}')
 AI := n8n ollama
 AIML := aiml
 PROXY := traefik ngrok
-DATABASES := db redis
+DATABASES := db redis inngest
 DOCS := hedgedoc
 CI_CD := droneci harness
 CLOUD := ministack miniblue
@@ -17,10 +17,10 @@ OBSERVABILITY := jaeger otelcol
 PAAS := dokploy
 PORTALS := portainer
 VCS := gogs gitea
-SECURITY := vault passbolt
+SECURITY := vault keycloak passbolt
 BACKUP := repliqate
 STORAGE := minio
-MINIMAL :=  $(DATABASES) $(STORAGE) $(MONITORING) $(OBSERVABILITY) vault consul gitea runatlantis sablier traefik
+MINIMAL :=  $(DATABASES) $(STORAGE) $(MONITORING) $(OBSERVABILITY) $(SECURITY) gitea runatlantis sablier traefik
 DEVOPS := $(AI) $(PROXY) $(DATABASES) $(CI_CD) $(CLOUD) $(PAAS) $(INFRA) $(PORTALS) $(MONITORING) $(OBSERVABILITY) $(VCS) $(STORAGE)
 DEVSECOPS := $(DEVOPS) $(SECURITY)
 HOSTS_VERSION := v19
@@ -64,7 +64,7 @@ endef
 export HOST_ENTRIES
 
 # Define PHONY targets to ensure they always execute
-.PHONY: all check_docker init network secrets devops devsecops podman update-hosts show-stacks vault_unseal remove-stack remove-podman droneci help deploy
+.PHONY: all check_docker init network secrets devops devsecops podman update-hosts show-stacks vault_unseal remove-stack remove-podman droneci help deploy check validate-stacks
 
 # Default target (shows available parameters)
 default: help
@@ -93,8 +93,6 @@ help:
 setup: check init network secrets deploy
 
 # Check if container engine is running
-check:
-
 	@clear
 	@$(CONTAINER_ENGINE) info > /dev/null 2>&1 || (echo "Container engine ($(CONTAINER_ENGINE)) is not running. Please start it." && exit 1)
 	@echo "⚙️ Container engine ($(CONTAINER_ENGINE)) is running."
@@ -302,3 +300,8 @@ droneci:
 		echo "💡 Install Drone CLI: curl -L https://github.com/harness/drone-cli/releases/latest/download/drone_darwin_$$(uname -p).tar.gz | tar zx"; \
 	fi
 	@drone orgsecret ls $(ORG)
+
+check: validate-stacks
+
+validate-stacks:
+	@python3 scripts/validate_stacks.py
