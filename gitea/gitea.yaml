@@ -86,7 +86,7 @@ services:
         max-file: "10"
     environment:
       GITEA_INSTANCE_URL: "${GITEA_URL_DOCKER}"
-      GITEA_RUNNER_REGISTRATION_TOKEN: "${GITEA_DOCKER_TOKEN}"
+      GITEA_RUNNER_REGISTRATION_TOKEN: "${GITEA_RUNNER_REGISTRATION_TOKEN}"
     networks:
       - swarm2swarm
       - compose2swarm

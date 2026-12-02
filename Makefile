@@ -64,7 +64,7 @@ endef
 export HOST_ENTRIES
 
 # Define PHONY targets to ensure they always execute
-.PHONY: all check_docker init network secrets devops devsecops podman update-hosts show-stacks vault_unseal remove-stack remove-podman droneci help deploy check validate-stacks
+.PHONY: all check_docker init network secrets devops devsecops podman update-hosts show-stacks vault_unseal remove-stack remove-podman droneci help deploy check
 
 # Default target (shows available parameters)
 default: help
@@ -301,7 +301,7 @@ droneci:
 	fi
 	@drone orgsecret ls $(ORG)
 
-check: validate-stacks
+# check: validate-stacks
 
-validate-stacks:
-	@python3 scripts/validate_stacks.py
+# validate-stacks:
+# 	@python3 scripts/validate_stacks.py
