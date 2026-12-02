@@ -3,15 +3,28 @@ version: '3.8'
 services:
   inngest:
     image: inngest/inngest:latest
-    restart: unless-stopped
+    deploy:
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.inngest.rule=Host(`inngest.local`)"
+        - "traefik.http.routers.inngest.entrypoints=web"
+        - "traefik.http.services.inngest.loadbalancer.server.port=8288"
+      replicas: 1
+      mode: replicated
+      endpoint_mode: vip
+      restart_policy:
+        condition: any
+      resources:
+        limits:
+          memory: 1G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "200k"
+        max-file: "10"
     environment:
       - INNGEST_API_KEY=localdevkey
-    command: ["start-dev"]
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.inngest.rule=Host(`inngest.local`)"
-      - "traefik.http.routers.inngest.entrypoints=web"
-      - "traefik.http.services.inngest.loadbalancer.server.port=3000"
+    command: ["inngest", "dev", "--host", "0.0.0.0", "--port", "8288", "--no-discovery"]
     networks:
       - compose2swarm
       - swarm2swarm
