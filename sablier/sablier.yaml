@@ -1,17 +1,24 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.sablier_server.entrypoints: "web,websecure"
+  traefik.http.routers.sablier_server.rule: "Host(`sablier.docker.local`)"
+  traefik.http.services.sablier_server.loadbalancer.server.port: "10000"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
   sablier:
+    labels:
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
     image: sablierapp/sablier:1.11.0
     deploy:
       labels:
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.sablier_server.entrypoints=web,websecure
-        - traefik.http.routers.sablier_server.rule=Host(`sablier.docker.local`)
-        - traefik.http.services.sablier_server.loadbalancer.server.port=10000
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels
       replicas: 1
       endpoint_mode: vip
       update_config:
@@ -48,12 +55,11 @@ services:
       SABLIER_STRATEGY_BLOCKING_DEFAULT_REFRESH_FREQUENCY: "30s"
       SABLIER_TRACING_ENABLED: "true"
     # ports:
-    #   - '10000:10000' 
+    #   - '10000:10000'
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - swarm2swarm
-      - compose2swarm
 
 networks:
   compose2swarm:

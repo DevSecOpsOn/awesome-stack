@@ -1,8 +1,8 @@
 #!/bin/sh
 
 #  Database settings
-POSTGRES_URL="db_postgres"
-CONTAINER_DB="$(docker container ps -f=name=db_postgres -q)"
+POSTGRES_URL="postgres"
+CONTAINER_DB="$(docker container ps -f=name=postgres -q)"
 USERNAME="root"
 PASSWORD="${DOCKER_SECRET_DB}"
 PG_DB="postgres"

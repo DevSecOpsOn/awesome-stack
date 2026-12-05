@@ -1,22 +1,39 @@
+x-traefik-labels-prometheus: &traefik-labels-prometheus
+  traefik.enable: "true"
+  traefik.http.routers.prometheus_mon.entrypoints: "web,websecure"
+  traefik.http.routers.prometheus_mon.rule: "Host(`prometheus.docker.local`)"
+  traefik.http.services.prometheus_mon.loadbalancer.server.port: "9090"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-labels-alertmanager: &traefik-labels-alertmanager
+  traefik.enable: "true"
+  traefik.http.routers.alertmanager_mon.entrypoints: "web,websecure"
+  traefik.http.routers.alertmanager_mon.rule: "Host(`alertmanager.docker.local`)"
+  traefik.http.services.alertmanager_mon.loadbalancer.server.port: "9093"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-deploy-labels-prometheus: &traefik-deploy-labels-prometheus
+  <<: *traefik-labels-prometheus
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-alertmanager: &traefik-deploy-labels-alertmanager
+  <<: *traefik-labels-alertmanager
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-
   prometheus:
     image: prom/prometheus:latest
     labels:
-      - sablier.enable=false
+      <<: *traefik-labels-prometheus
+      autoxpose.enable: "auto"
+      sablier.enable: "false"
     deploy:
       labels:
-        - sablier.enable=false
-        - sablier.group=monitoring
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.prometheus_mon.entrypoints=web,websecure
-        - traefik.http.routers.prometheus_mon.rule=Host(`prometheus.docker.local`)
-        - traefik.http.services.prometheus_mon.loadbalancer.server.port=9090
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-prometheus
+        sablier.enable: "false"
+        sablier.group: "monitoring"
       replicas: 1
       mode: replicated
       update_config:
@@ -44,13 +61,13 @@ services:
       SERVICE_NAME: prometheus
       SERVICE_TAGS: monitoring,metrics
     command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-      - '--web.console.libraries=/etc/prometheus/console_libraries'
-      - '--web.console.templates=/etc/prometheus/consoles'
-      - '--storage.tsdb.retention.time=200h'
-      - '--web.enable-lifecycle'
-      - '--web.external-url=http://prometheus.docker.local'
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/etc/prometheus/console_libraries"
+      - "--web.console.templates=/etc/prometheus/consoles"
+      - "--storage.tsdb.retention.time=200h"
+      - "--web.enable-lifecycle"
+      - "--web.external-url=http://prometheus.docker.local"
     volumes:
       - prometheus-data:/prometheus
       - ./config/scrape_config.yml:/etc/prometheus/prometheus.yml:rw
@@ -61,22 +78,17 @@ services:
     #   - 9090:9090
     networks:
       - swarm2swarm
-      - compose2swarm
 
   alertmanager:
     image: prom/alertmanager:latest
     labels:
-      - sablier.enable=false
-      - sablier.group=monitoring
+      <<: *traefik-labels-alertmanager
+      autoxpose.enable: "auto"
+      sablier.enable: "false"
+      sablier.group: "monitoring"
     deploy:
       labels:
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.alertmanager_mon.entrypoints=web,websecure
-        - traefik.http.routers.alertmanager_mon.rule=Host(`alertmanager.docker.local`)
-        - traefik.http.services.alertmanager_mon.loadbalancer.server.port=9093
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-alertmanager
       replicas: 1
       mode: replicated
       update_config:
@@ -100,6 +112,8 @@ services:
     environment:
       SERVICE_NAME: alertmanager
       SERVICE_TAGS: monitoring,alerting
+    env_file:
+      - ../.env.stack
     working_dir: /etc/alertmanager
     command:
       - --storage.path=/alertmanager
@@ -108,18 +122,11 @@ services:
       - --config.file=/etc/alertmanager/alertmanager.yml
     # ports:
     #   - 9093:9093
-    secrets:
-      - SLACK_ALERTS_HOOK
     volumes:
       - alertmanager-data:/alertmanager/data
       - ./config/alertmanager.yml:/etc/alertmanager/alertmanager.yml:rw
     networks:
       - swarm2swarm
-      - compose2swarm
-
-secrets:
-  SLACK_ALERTS_HOOK:
-    external: true
 
 volumes:
   prometheus-data:

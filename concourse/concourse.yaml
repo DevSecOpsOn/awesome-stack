@@ -1,21 +1,28 @@
-services:
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.concourse_web.entrypoints: "web,websecure"
+  traefik.http.routers.concourse_web.rule: "Host(`concourse.docker.local`)"
+  traefik.http.services.concourse_web.loadbalancer.server.port: "8080"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+services:
   web:
     image: concourse/concourse:8.1.1
     labels:
-      - sablier.enable=true
-      - sablier.group=cicd
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
+      sablier.group: "cicd"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=cicd
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.concourse_web.entrypoints=web,websecure
-        - traefik.http.routers.concourse_web.rule=Host(`concourse.docker.local`)
-        - traefik.http.services.concourse_web.loadbalancer.server.port=8080
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "cicd"
       mode: replicated
       replicas: 1
       update_config:
@@ -25,13 +32,13 @@ services:
         condition: any
       resources:
         reservations:
-          cpus: '0.50'
+          cpus: "0.50"
           memory: 512M
         limits:
-          cpus: '1.00'
+          cpus: "1.00"
           memory: 1G
     environment:
-      CONCOURSE_POSTGRES_HOST: db_postgres
+      CONCOURSE_POSTGRES_HOST: postgres
       CONCOURSE_POSTGRES_USER: root
       CONCOURSE_POSTGRES_PORT: "5432"
       CONCOURSE_POSTGRES_PASSWORD: ${DOCKER_SECRET_DB}
@@ -59,12 +66,12 @@ services:
       - "./config/config.yaml:/opt/concourse/config.yml:rw"
     networks:
       - swarm2swarm
-      - compose2swarm
 
   worker:
     image: concourse/concourse:8.1.1
     user: root
     labels:
+      - autoxpose.enable=auto
       - sablier.enable=true
       - sablier.group=ci
     deploy:
@@ -77,10 +84,10 @@ services:
         condition: any
       resources:
         reservations:
-          cpus: '0.50'
+          cpus: "0.50"
           memory: 512M
         limits:
-          cpus: '2.00'
+          cpus: "2.00"
           memory: 2G
     environment:
       CONCOURSE_WORKER_RUNTIME: "containerd"
@@ -111,7 +118,6 @@ services:
       - "./scripts/worker:/concourse-keys:ro"
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   server_data:

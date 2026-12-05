@@ -1,22 +1,27 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.dozzle.entrypoints: "web,websecure"
+  traefik.http.routers.dozzle.rule: "Host(`dozzle.docker.local`)"
+  traefik.http.services.dozzle.loadbalancer.server.port: "8080"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-
   dozzle:
     image: amir20/dozzle:latest
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=monitoring
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.dozzle.entrypoints=web,websecure
-        - traefik.http.routers.dozzle.rule=Host(`dozzle.docker.local`)
-        - traefik.http.services.dozzle.loadbalancer.server.port=8080
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "monitoring"
       mode: replicated
       replicas: 1
       endpoint_mode: vip
@@ -54,7 +59,6 @@ services:
     #   - "8080:8080"
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   dozzle_data:

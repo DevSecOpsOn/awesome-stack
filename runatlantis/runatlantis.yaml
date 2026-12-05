@@ -1,19 +1,27 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.atlantis_server.entrypoints: "web,websecure"
+  traefik.http.routers.atlantis_server.rule: "Host(`atlantis.docker.local`)"
+  traefik.http.services.atlantis_server.loadbalancer.server.port: "4141"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
 services:
   atlantis:
     image: ghcr.io/runatlantis/atlantis:v0.49.0
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=iac
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.atlantis_server.entrypoints=web,websecure
-        - traefik.http.routers.atlantis_server.rule=Host(`atlantis.docker.local`)
-        - traefik.http.services.atlantis_server.loadbalancer.server.port=4141
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "iac"
       replicas: 1
       endpoint_mode: vip
       update_config:
@@ -46,7 +54,6 @@ services:
       - atlantis:/src:ro
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   atlantis:

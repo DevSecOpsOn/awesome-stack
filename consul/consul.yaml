@@ -1,19 +1,32 @@
+x-traefik-labels-server: &traefik-labels-server
+  traefik.enable: "true"
+  traefik.http.routers.consul-server.entrypoints: "web,websecure"
+  traefik.http.routers.consul-server.rule: "Host(`consul.docker.local`)"
+  traefik.http.services.consul-server.loadbalancer.server.port: "8500"
 
+x-traefik-labels-client: &traefik-labels-client
+  traefik.enable: "false"
+
+x-traefik-deploy-labels-server: &traefik-deploy-labels-server
+  <<: *traefik-labels-server
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-client: &traefik-deploy-labels-client
+  <<: *traefik-labels-client
 
 services:
   server:
+    labels:
+      <<: *traefik-labels-server
+      autoxpose.enable: "auto"
     image: hashicorp/consul:1.21.3
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=infra
-        - SERVICE_IGNORE=false
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.consul-server.entrypoints=web,websecure
-        - traefik.http.routers.consul-server.rule=Host(`consul.docker.local`)
-        - traefik.http.services.consul-server.loadbalancer.server.port=8500
+        <<: *traefik-deploy-labels-server
+        sablier.enable: "true"
+        sablier.group: "infra"
+        SERVICE_IGNORE: "false"
       replicas: 1
       mode: replicated
       endpoint_mode: vip
@@ -45,16 +58,18 @@ services:
       - "./scripts:/consul/scripts:rw"
     networks:
       - swarm2swarm
-      - compose2swarm
 
   client:
+    labels:
+      <<: *traefik-labels-client
+      autoxpose.enable: "auto"
     image: hashicorp/consul:1.21.3
     deploy:
       labels:
-        - "SERVICE_IGNORE=false"
-        - traefik.enable=false
-        - sablier.enable=true
-        - sablier.group=infra 
+        <<: *traefik-deploy-labels-client
+        SERVICE_IGNORE: "false"
+        sablier.enable: "true"
+        sablier.group: "infra"
       replicas: 1
       mode: replicated
       endpoint_mode: vip
@@ -76,13 +91,10 @@ services:
       - "./configs/client_config/:/consul/config/:rw"
     networks:
       - swarm2swarm
-      - compose2swarm
-
 
 volumes:
   server_data:
   agent_data:
-
 
 networks:
   compose2swarm:

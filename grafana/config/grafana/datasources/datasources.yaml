@@ -56,7 +56,7 @@ datasources:
   - name: PostgreSQL
     type: postgres
     access: proxy
-    url: db_postgres:5432
+    url: postgres:5432
     database: postgres
     user: postgres
     secureJsonData:

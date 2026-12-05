@@ -1,14 +1,23 @@
-version: '3.8'
+version: "3.8"
+
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.inngest.rule: "Host(`inngest.local`)"
+  traefik.http.routers.inngest.entrypoints: "web"
+  traefik.http.services.inngest.loadbalancer.server.port: "8288"
+
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
 
 services:
   inngest:
+    labels:
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
     image: inngest/inngest:latest
     deploy:
       labels:
-        - "traefik.enable=true"
-        - "traefik.http.routers.inngest.rule=Host(`inngest.local`)"
-        - "traefik.http.routers.inngest.entrypoints=web"
-        - "traefik.http.services.inngest.loadbalancer.server.port=8288"
+        <<: *traefik-deploy-labels
       replicas: 1
       mode: replicated
       endpoint_mode: vip
@@ -24,9 +33,17 @@ services:
         max-file: "10"
     environment:
       - INNGEST_API_KEY=localdevkey
-    command: ["inngest", "dev", "--host", "0.0.0.0", "--port", "8288", "--no-discovery"]
+    command:
+      [
+        "inngest",
+        "dev",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8288",
+        "--no-discovery",
+      ]
     networks:
-      - compose2swarm
       - swarm2swarm
 
 networks:

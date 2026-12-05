@@ -1,22 +1,27 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.dokploy.entrypoints: "web,websecure"
+  traefik.http.routers.dokploy.rule: "Host(`dokploy.docker.local`)"
+  traefik.http.services.dokploy.loadbalancer.server.port: "3000"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-
   dokploy:
     image: dokploy/dokploy:latest
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=ai
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.dokploy.entrypoints=web,websecure
-        - traefik.http.routers.dokploy.rule=Host(`dokploy.docker.local`)
-        - traefik.http.services.dokploy.loadbalancer.server.port=3000
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "ai"
       replicas: 1
       mode: replicated
       endpoint_mode: vip
@@ -41,7 +46,7 @@ services:
       SERVICE_NAME: "dokploy"
       SERVICE_TAGS: "deployment,paas"
       REDIS_HOST: "redis://default:${DOCKER_SECRET_DB}@redis_server:6379/5"
-      DATABASE_URL: "postgresql://root:${DOCKER_SECRET_DB}@db_postgres:5432/dokploy?sslmode=disable"
+      DATABASE_URL: "postgresql://root:${DOCKER_SECRET_DB}@postgres:5432/dokploy?sslmode=disable"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - dokploy_config:/root/.docker
@@ -50,7 +55,6 @@ services:
     #   - "3000:3000"
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   dokploy_config:

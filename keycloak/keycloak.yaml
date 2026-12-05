@@ -1,16 +1,25 @@
 version: "3.8"
 
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.keycloak.entrypoints: "web"
+  traefik.http.routers.keycloak.rule: "Host(`keycloak.local`)"
+  traefik.http.services.keycloak.loadbalancer.server.port: "8080"
+
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+
 services:
   keycloak:
+    labels:
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
     image: quay.io/keycloak/keycloak:26.8.2
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=security
-        - "traefik.enable=true"
-        - "traefik.http.routers.keycloak.entrypoints=web"
-        - "traefik.http.routers.keycloak.rule=Host(`keycloak.local`)"
-        - "traefik.http.services.keycloak.loadbalancer.server.port=8080"
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "security"
       replicas: 1
       mode: replicated
       endpoint_mode: vip
@@ -37,7 +46,6 @@ services:
       KEYCLOAK_ADMIN_PASSWORD: "${DOCKER_SECRET_DB}"
     command: start-dev
     networks:
-      - compose2swarm
       - swarm2swarm
 
 networks:

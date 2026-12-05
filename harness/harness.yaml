@@ -1,22 +1,27 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.harness_server.entrypoints: "web,websecure"
+  traefik.http.routers.harness_server.rule: "Host(`harness.docker.local`)"
+  traefik.http.services.harness_server.loadbalancer.server.port: "3000"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-
   server:
     image: harness/harness:3.2.0
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=false
-        - sablier.group=cicd
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.harness_server.entrypoints=web,websecure
-        - traefik.http.routers.harness_server.rule=Host(`harness.docker.local`)
-        - traefik.http.services.harness_server.loadbalancer.server.port=3000
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels
+        sablier.enable: "false"
+        sablier.group: "cicd"
       mode: replicated
       replicas: 1
       endpoint_mode: vip
@@ -29,7 +34,7 @@ services:
         window: 120s
       resources:
         limits:
-          cpus: '1.0'
+          cpus: "1.0"
           memory: 500M
     logging:
       driver: "json-file"
@@ -38,18 +43,17 @@ services:
         max-file: "10"
     environment:
       GITNESS_PRINCIPAL_ADMIN_PASSWORD: ${DOCKER_SECRET_DB}
-      GITNESS_DATABASE_DATASOURCE: "postgres://root:${DOCKER_SECRET_DB}@db_postgres:5432/harness?sslmode=disable"
+      GITNESS_DATABASE_DATASOURCE: "postgres://root:${DOCKER_SECRET_DB}@postgres:5432/harness?sslmode=disable"
     env_file:
       - ./env/settings.env
     # ports:
-      # - 3000:3000
+    # - 3000:3000
     #   - 3022:3022
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - harness-data:/data
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   harness-data:

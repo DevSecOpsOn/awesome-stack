@@ -1,18 +1,24 @@
 
 
+x-traefik-labels: &traefik-labels
+  traefik.enable: "false"
+
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+
 services:
 
   bitbucket:
     image: webhookrelay/webhookrelayd:latest
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=proxy
-        - traefik.enable=false
-        - sablier.enable=true
-        - sablier.group=devsecops
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "devsecops"
       mode: replicated
       replicas: 1
       update_config:
@@ -34,11 +40,13 @@ services:
   github:
     image: webhookrelay/webhookrelayd:latest
     labels:
-      - sablier.enable=true
-      - sablier.group=proxy
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
+      sablier.group: "proxy"
     deploy:
       labels:
-        - traefik.enable=false
+        <<: *traefik-deploy-labels
       mode: replicated
       replicas: 0
       update_config:

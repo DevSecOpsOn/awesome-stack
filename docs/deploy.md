@@ -127,7 +127,7 @@ services:
       - 3306
     networks:
       - swarm2swarm
-      - compose2swarm
+       
     secrets:
       - DOCKER_SECRET_DB
 

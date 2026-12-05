@@ -1,22 +1,27 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.komiser_app.entrypoints: "web,websecure"
+  traefik.http.routers.komiser_app.rule: "Host(`komiser.docker.local`)"
+  traefik.http.services.komiser_app.loadbalancer.server.port: "3000"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-
   komiser:
     image: tailwarden/komiser:latest
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=cloud
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.komiser_app.entrypoints=web,websecure
-        - traefik.http.routers.komiser_app.rule=Host(`komiser.docker.local`)
-        - traefik.http.services.komiser_app.loadbalancer.server.port=3000
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "cloud"
       replicas: 1
       mode: replicated
       update_config:
@@ -53,7 +58,6 @@ services:
       - komiser_data:/tmp/komiser
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   komiser_data:

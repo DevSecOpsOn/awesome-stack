@@ -1,22 +1,33 @@
+x-traefik-labels-server: &traefik-labels-server
+  traefik.enable: "true"
+  traefik.http.routers.teamcity_server.entrypoints: "web,websecure"
+  traefik.http.routers.teamcity_server.rule: "Host(`teamcity.docker.local`)"
+  traefik.http.services.teamcity_server.loadbalancer.server.port: "8111"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-labels-agent: &traefik-labels-agent
+  traefik.enable: "false"
+
+x-traefik-deploy-labels-server: &traefik-deploy-labels-server
+  <<: *traefik-labels-server
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-agent: &traefik-deploy-labels-agent
+  <<: *traefik-labels-agent
 
 services:
-
   server:
     image: "jetbrains/teamcity-server:2025.07"
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels-server
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=cicd
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.teamcity_server.entrypoints=web,websecure
-        - traefik.http.routers.teamcity_server.rule=Host(`teamcity.docker.local`)
-        - traefik.http.services.teamcity_server.loadbalancer.server.port=8111
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-server
+        sablier.enable: "true"
+        sablier.group: "cicd"
       mode: replicated
       replicas: 1
       update_config:
@@ -35,7 +46,7 @@ services:
     environment:
       - TEAMCITY_DB_USER=root
       - TEAMCITY_DB_PASSWORD=${DOCKER_SECRET_DB}
-      - TEAMCITY_DB_URL=jdbc:postgresql://db_postgres:5432/teamcitydb
+      - TEAMCITY_DB_URL=jdbc:postgresql://postgres:5432/teamcitydb
     # ports:
     #   - 8111:8111
     volumes:
@@ -43,14 +54,16 @@ services:
       - logs:/opt/teamcity/logs
     networks:
       - swarm2swarm
-      - compose2swarm
 
   agent:
+    labels:
+      <<: *traefik-labels-agent
+      autoxpose.enable: "auto"
     image: "jetbrains/teamcity-agent:2025.07"
     privileged: true
     deploy:
       labels:
-        - "traefik.enable=false"
+        <<: *traefik-deploy-labels-agent
       mode: replicated
       replicas: 1
       update_config:
@@ -67,14 +80,13 @@ services:
         max-size: "200k"
         max-file: "10"
     environment:
-        SERVER_URL: http://teamcity_server:8111
-        DOCKER_IN_DOCKER: start
+      SERVER_URL: http://teamcity_server:8111
+      DOCKER_IN_DOCKER: start
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - agent_conf:/data/teamcity_agent/conf
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   datadir:

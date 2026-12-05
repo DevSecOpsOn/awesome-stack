@@ -1,22 +1,40 @@
+x-traefik-labels-jaeger-all-in-one: &traefik-labels-jaeger-all-in-one
+  traefik.enable: "true"
+  traefik.http.routers.jaeger_ui.entrypoints: "web,websecure"
+  traefik.http.routers.jaeger_ui.rule: "Host(`jaeger.docker.local`)"
+  traefik.http.services.jaeger_ui.loadbalancer.server.port: "16686"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-labels-jaeger-query: &traefik-labels-jaeger-query
+  traefik.enable: "true"
+  traefik.http.routers.jaeger_query.entrypoints: "web,websecure"
+  traefik.http.routers.jaeger_query.rule: "Host(`jaeger-query.docker.local`)"
+  traefik.http.services.jaeger_query.loadbalancer.server.port: "16686"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-deploy-labels-jaeger-all-in-one:
+  &traefik-deploy-labels-jaeger-all-in-one
+  <<: *traefik-labels-jaeger-all-in-one
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-jaeger-query: &traefik-deploy-labels-jaeger-query
+  <<: *traefik-labels-jaeger-query
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-
   jaeger-all-in-one:
     image: jaegertracing/all-in-one:latest
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels-jaeger-all-in-one
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=observability
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.jaeger_ui.entrypoints=web,websecure
-        - traefik.http.routers.jaeger_ui.rule=Host(`jaeger.docker.local`)
-        - traefik.http.services.jaeger_ui.loadbalancer.server.port=16686
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-jaeger-all-in-one
+        sablier.enable: "true"
+        sablier.group: "observability"
       replicas: 1
       mode: replicated
       update_config:
@@ -57,22 +75,17 @@ services:
     #   - "4318:4318"       # OTLP HTTP receiver
     networks:
       - swarm2swarm
-      - compose2swarm
 
   jaeger-query:
     image: jaegertracing/jaeger-query:latest
     labels:
-      - sablier.enable=true
-      - sablier.group=observability
+      <<: *traefik-labels-jaeger-query
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
+      sablier.group: "observability"
     deploy:
       labels:
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.jaeger_query.entrypoints=web,websecure
-        - traefik.http.routers.jaeger_query.rule=Host(`jaeger-query.docker.local`)
-        - traefik.http.services.jaeger_query.loadbalancer.server.port=16686
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-jaeger-query
       replicas: 1
       mode: replicated
       update_config:
@@ -104,7 +117,6 @@ services:
     #   - "16687:16686"
     networks:
       - swarm2swarm
-      - compose2swarm
 
 networks:
   compose2swarm:

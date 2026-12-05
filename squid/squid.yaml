@@ -1,22 +1,33 @@
+x-traefik-labels-squid: &traefik-labels-squid
+  traefik.enable: "true"
+  traefik.http.routers.squid_proxy.entrypoints: "web,websecure"
+  traefik.http.routers.squid_proxy.rule: "Host(`squid.docker.local`)"
+  traefik.http.services.squid_proxy.loadbalancer.server.port: "3128"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-labels-squid-exporter: &traefik-labels-squid-exporter
+  traefik.enable: "false"
+
+x-traefik-deploy-labels-squid: &traefik-deploy-labels-squid
+  <<: *traefik-labels-squid
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-squid-exporter: &traefik-deploy-labels-squid-exporter
+  <<: *traefik-labels-squid-exporter
 
 services:
-
   squid:
     image: ubuntu/squid:edge
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels-squid
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true 
-        - sablier.group=proxy
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.squid_proxy.entrypoints=web,websecure
-        - traefik.http.routers.squid_proxy.rule=Host(`squid.docker.local`)
-        - traefik.http.services.squid_proxy.loadbalancer.server.port=3128
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-squid
+        sablier.enable: "true"
+        sablier.group: "proxy"
       replicas: 1
       mode: replicated
       update_config:
@@ -32,7 +43,7 @@ services:
       resources:
         limits:
           memory: 1G
-          cpus: '1.0'
+          cpus: "1.0"
     logging:
       driver: "json-file"
       options:
@@ -54,16 +65,17 @@ services:
       - 3128:3128
     networks:
       - swarm2swarm
-      - compose2swarm
 
   squid-exporter:
     image: boynux/squid-exporter:latest
     labels:
-      - sablier.enable=true
-      - sablier.group=proxy
+      <<: *traefik-labels-squid-exporter
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
+      sablier.group: "proxy"
     deploy:
       labels:
-        - traefik.enable=false
+        <<: *traefik-deploy-labels-squid-exporter
       replicas: 1
       mode: replicated
       restart_policy:
@@ -85,7 +97,7 @@ services:
     #   - "9301:9301"
     networks:
       - swarm2swarm
-      - compose2swarm
+
     depends_on:
       - squid
 

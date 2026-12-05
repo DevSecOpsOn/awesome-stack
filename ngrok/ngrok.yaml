@@ -1,22 +1,39 @@
+x-traefik-labels-bitbucket: &traefik-labels-bitbucket
+  traefik.enable: "true"
+  traefik.http.routers.bitbucket_ngrok.entrypoints: "web,websecure"
+  traefik.http.routers.bitbucket_ngrok.rule: "Host(`ngrok-bb.docker.local`)"
+  traefik.http.services.bitbucket_ngrok.loadbalancer.server.port: "4040"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-labels-github: &traefik-labels-github
+  traefik.enable: "true"
+  traefik.http.routers.github_ngrok.entrypoints: "web,websecure"
+  traefik.http.routers.github_ngrok.rule: "Host(`ngrok-gh.docker.local`)"
+  traefik.http.services.github_ngrok.loadbalancer.server.port: "4040"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-deploy-labels-bitbucket: &traefik-deploy-labels-bitbucket
+  <<: *traefik-labels-bitbucket
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-github: &traefik-deploy-labels-github
+  <<: *traefik-labels-github
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-
   bitbucket:
     image: ngrok/ngrok:latest
     labels:
-      - sablier.enable=false
+      <<: *traefik-labels-bitbucket
+      autoxpose.enable: "auto"
+      sablier.enable: "false"
     deploy:
       labels:
-        - sablier.enable=false
-        - sablier.group=proxy
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.bitbucket_ngrok.entrypoints=web,websecure
-        - traefik.http.routers.bitbucket_ngrok.rule=Host(`ngrok-bb.docker.local`)
-        - traefik.http.services.bitbucket_ngrok.loadbalancer.server.port=4040
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-bitbucket
+        sablier.enable: "false"
+        sablier.group: "proxy"
       mode: replicated
       replicas: 1
       placement:
@@ -30,7 +47,7 @@ services:
         window: 120s
       resources:
         limits:
-          cpus: '1.0'
+          cpus: "1.0"
           memory: 500M
     logging:
       driver: "json-file"
@@ -49,22 +66,17 @@ services:
         target: /etc/ngrok.yml # refer to https://ngrok.com/docs/agent/config/v3#basic
     networks:
       - swarm2swarm
-      - compose2swarm
 
   github:
     image: ngrok/ngrok:latest
     labels:
-      - sablier.enable=true
-      - sablier.group=proxy
+      <<: *traefik-labels-github
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
+      sablier.group: "proxy"
     deploy:
       labels:
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.github_ngrok.entrypoints=web,websecure
-        - traefik.http.routers.github_ngrok.rule=Host(`ngrok-gh.docker.local`)
-        - traefik.http.services.github_ngrok.loadbalancer.server.port=4040
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-github
       mode: replicated
       replicas: 1
       placement:
@@ -78,7 +90,7 @@ services:
         window: 120s
       resources:
         limits:
-          cpus: '1.0'
+          cpus: "1.0"
           memory: 500M
     logging:
       driver: "json-file"
@@ -100,7 +112,6 @@ services:
       - NGROK_DOMAIN_GITHUB=${NGROK_DOMAIN_GITHUB}
     networks:
       - swarm2swarm
-      - compose2swarm
 
 networks:
   compose2swarm:

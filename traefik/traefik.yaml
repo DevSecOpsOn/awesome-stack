@@ -1,8 +1,20 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.dashboard.tls: "false"
+  traefik.http.routers.dashboard.entrypoints: "web,websecure"
+  traefik.http.routers.dashboard.service: "api@internal"
+  traefik.http.routers.dashboard.rule: "Host(`traefik.docker.local`) && PathPrefix(`/dashboard`)"
+  traefik.http.services.dashboard.loadbalancer.server.port: "8080"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
 
 services:
   traefik:
-    image: traefik:v3.6
+    labels:
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+    image: traefik:v3.8
     environment:
       HOSTNAME: traefik
       SERVICE_NAME: traefik
@@ -19,10 +31,10 @@ services:
       - --providers.docker=true
       - --providers.docker.endpoint=unix:///var/run/docker.sock
       - --providers.docker.watch=true
-      - --providers.docker.exposedbydefault=false
+      - --providers.docker.exposedbydefault=true
       - --providers.docker.network=swarm2swarm
-      - --providers.swarm=true
-      - --providers.swarm.watch=true
+      - --providers.swarm=false
+      - --providers.swarm.watch=false
       - --providers.swarm.exposedbydefault=false
       - --providers.swarm.network=swarm2swarm
       - --providers.swarm.endpoint=unix:///var/run/docker.sock
@@ -47,12 +59,12 @@ services:
       - --tracing.otlp=true
       - --tracing.otlp.http.endpoint=otelcol_otelcol:4317/v1/trace
       # Consul KV store settings
-      - --providers.consul=true
+      - --providers.consul=false
       - --providers.consul.rootKey=traefik
       - --providers.consul.endpoints=consul_server:8500
       - --providers.consul.token=${CONSUL_TRAEFIK_TOKEN}
       # Consul Catalog provider settings
-      - --providers.consulcatalog=true
+      - --providers.consulcatalog=false
       - --providers.consulcatalog.refreshInterval=30s
       - --providers.consulcatalog.prefix=traefik
       - --providers.consulcatalog.endpoint.address=consul_server:8500
@@ -75,16 +87,11 @@ services:
     deploy:
       replicas: 1
       labels:
-        - sablier.enable=false
-        - sablier.group=loadbalancer
-        - "SERVICE_IGNORE=true"
-        - "traefik.enable=true"
+        <<: *traefik-deploy-labels
+        sablier.enable: "false"
+        sablier.group: "loadbalancer"
+        SERVICE_IGNORE: "true"
         # Dashboard router
-        - "traefik.http.routers.dashboard.tls=false"
-        - "traefik.http.routers.dashboard.entrypoints=web,websecure"
-        - "traefik.http.routers.dashboard.service=api@internal"
-        - "traefik.http.routers.dashboard.rule=Host(`traefik.docker.local`) && PathPrefix(`/dashboard`)"
-        - "traefik.http.services.dashboard.loadbalancer.server.port=8080"
       mode: replicated
       endpoint_mode: vip
       update_config:
@@ -116,7 +123,6 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - swarm2swarm
-      - compose2swarm 
 
 volumes:
   letsencrypt:

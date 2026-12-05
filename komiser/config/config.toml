@@ -3,7 +3,7 @@
 
 # Database configuration
 [postgres]
-uri = "postgres://postgres:${DOCKER_SECRET_DB}@db_postgres:5432/komiser?sslmode=disable"
+uri = "postgres://postgres:${DOCKER_SECRET_DB}@postgres:5432/komiser?sslmode=disable"
 
 # SQLite configuration (alternative to PostgreSQL)
 # [sqlite]
