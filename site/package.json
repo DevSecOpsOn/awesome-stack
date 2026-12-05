@@ -1,0 +1,15 @@
+{
+  "name": "awesome-stack-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GitHub Pages landing page and catalog for awesome-stack",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "npm run build:css && node build.mjs",
+    "build:css": "tailwindcss -c tailwind.config.js -i input.css -o dist/assets/app.css --minify",
+    "watch": "tailwindcss -c tailwind.config.js -i input.css -o dist/assets/app.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

@@ -68,5 +68,5 @@ secrets:
 networks:
   compose2swarm:
     external: true
-    swarm2swarm:
-      external: true
+  swarm2swarm:
+    external: true

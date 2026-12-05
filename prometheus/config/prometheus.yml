@@ -77,7 +77,7 @@ scrape_configs:
   #   scrape_timeout: 10s
   #   consul_sd_configs:
   #     - server: "consul_server:8500"
-  #       token: "01f47f9e-f989-966b-9acc-f88fde2e7f9f"
+  #       token: "<consul-acl-token>"
   #       datacenter: "/dc1"
   #       refresh_interval: 30s
   #       scheme: http

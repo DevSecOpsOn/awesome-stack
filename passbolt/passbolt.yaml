@@ -13,7 +13,7 @@ x-traefik-deploy-labels: &traefik-deploy-labels
 services:
   passbolt:
     # image: passbolt/passbolt:latest-ce
-    #Alternatively you can use rootless:
+    # Alternatively you can use rootless:
     image: passbolt/passbolt:latest-ce-non-root
     labels:
       <<: *traefik-labels

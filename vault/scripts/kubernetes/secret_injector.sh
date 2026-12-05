@@ -1,17 +1,24 @@
 #!/bin/bash
+#
+# Configure Vault's Kubernetes auth for a cluster.
+#
+# Usage:
+#   MY_VAULT_ADDR=https://vault.example:8200 MY_VAULT_TOKEN=hvs.xxx \
+#     ./secret_injector.sh <cluster> <namespace>
+set -euo pipefail
 
-CLUSTER=$1
-NS=$2
-MY_VAULT_ADDR="http://192.168.2.227:8200"
-MY_VAULT_TOKEN="hvs.Xfipv6yfKAG08xRDva3R7FEV"
+CLUSTER=${1:?usage: secret_injector.sh <cluster> <namespace>}
+NS=${2:?usage: secret_injector.sh <cluster> <namespace>}
+
+: "${MY_VAULT_ADDR:?set MY_VAULT_ADDR, e.g. https://vault.example:8200}"
+: "${MY_VAULT_TOKEN:?set MY_VAULT_TOKEN to a Vault token with auth/policy write access}"
 
 (
 
   VAULT_HELM_SECRET_NAME=$(kubectl -n security get secrets  --output=json | jq -r '.items[].metadata | select(.name|startswith("vault-token-")).name')
-  TOKEN_REVIEW_JWT=$(kubectl -n security get secret $VAULT_HELM_SECRET_NAME -ojsonpath="{ .data.token }" | base64 -D > k8s_token)
-  KUBE_CA_CERT=$(kubectl config view --raw --minify --flatten --output='jsonpath={.clusters[].cluster.certificate-authority-data}' | base64 -D > k8s_ca)
-  KUBE_HOST=$(kubectl config view --raw --minify --flatten --output='jsonpath={.clusters[].cluster.server}' > k8s_host)
-
+  kubectl -n security get secret $VAULT_HELM_SECRET_NAME -ojsonpath="{ .data.token }" | base64 -D > k8s_token
+  kubectl config view --raw --minify --flatten --output='jsonpath={.clusters[].cluster.certificate-authority-data}' | base64 -D > k8s_ca
+  kubectl config view --raw --minify --flatten --output='jsonpath={.clusters[].cluster.server}' > k8s_host
   kubectl apply -f - <<EOF
 apiVersion: v1
 kind: Secret

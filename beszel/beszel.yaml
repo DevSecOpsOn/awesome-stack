@@ -82,7 +82,6 @@ services:
       options:
         max-size: "200k"
         max-file: "10"
-    network_mode: tcp
     environment:
       LISTEN: 45876
       # 'UPDATE WITH YOUR PUBLIC KEY (copy from "Add system" dialog)'

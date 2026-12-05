@@ -1,0 +1,32 @@
+# Gitleaks fingerprints for findings that pre-date this workflow.
+#
+# Every entry below is a known value that either ships in an example config or
+# lives in a git-ignored runtime file. They are accepted so the scan can block
+# *new* leaks; they are not safe to keep. See SECURITY.md for the rotation and
+# history-purge checklist.
+#
+# Regenerate with:
+#   gitleaks detect --no-git --redact --report-format json --report-path /tmp/gl.json
+#   jq -r '.[].Fingerprint' /tmp/gl.json | sort -u
+
+.env.stack:slack-webhook-url:2
+activepieces/activepieces.yaml:jwt:73
+activepieces/activepieces.yaml:jwt:121
+concourse/config/credentials.yml.example:slack-webhook-url:7
+concourse/scripts/web/session_signing_key:private-key:1
+concourse/scripts/web/tsa_host_key:private-key:1
+concourse/scripts/worker/worker_key:private-key:1
+docs/age.md:generic-api-key:9
+droneci/.env/bitbucket.env:generic-api-key:28
+droneci/.env/bitbucket.env:generic-api-key:29
+droneci/.env/github.env:generic-api-key:25
+droneci/.env/github.env:generic-api-key:26
+droneci/.env/runner.env:generic-api-key:8
+elfk/configs/kibana.yml:generic-api-key:67
+elfk/configs/kibana.yml:generic-api-key:71
+gogs/configs/app.ini:generic-api-key:58
+harbor/configs/registry/root.key:private-key:1
+prometheus/config/prometheus-token:vault-service-token:1
+prometheus/config/scrape_config.yml:generic-api-key:81
+traefik/letsencrypt/acme.json:generic-api-key:11
+vault/config/vault.hcl:generic-api-key:18

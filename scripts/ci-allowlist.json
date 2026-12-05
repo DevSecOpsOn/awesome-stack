@@ -1,0 +1,7 @@
+{
+  "$comment": "Known rendering exceptions for `docker compose config` / `docker stack config`. Keep this list short: every entry is a stack CI cannot fully validate. Fix the stack instead of adding a line here.",
+  "compose": {},
+  "stack": {
+    "flagsmith": "Swarm ignores depends_on entirely; the file keeps Compose-only `condition: service_healthy` / `service_completed_successfully` semantics, which `docker stack config` rejects because it only accepts list form."
+  }
+}

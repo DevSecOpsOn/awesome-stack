@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://devsecopson.github.io/awesome-stack/sitemap.xml

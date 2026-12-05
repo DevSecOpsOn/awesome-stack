@@ -35,13 +35,13 @@ services:
         limits:
           cpus: "1"
           memory: 500M
+    environment:
+      HAPROXY_CFG: "/etc/haproxy/haproxy.cfg"
     logging:
       driver: "json-file"
       options:
         max-size: "200k"
         max-file: "10"
-      # environment:
-      HAPROXY_CFG: "/etc/haproxy/haproxy.cfg"
     volumes:
       - ./config/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:rw
     # ports:
