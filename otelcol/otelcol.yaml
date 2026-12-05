@@ -1,21 +1,27 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.otelcol.entrypoints: "web,websecure"
+  traefik.http.routers.otelcol.rule: "Host(`otelcol.docker.local`)"
+  traefik.http.services.otelcol.loadbalancer.server.port: "8888"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
   otelcol:
     image: otel/opentelemetry-collector-contrib:latest
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=false
-        - sablier.group=observability
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.otelcol.entrypoints=web,websecure
-        - traefik.http.routers.otelcol.rule=Host(`otelcol.docker.local`)
-        - traefik.http.services.otelcol.loadbalancer.server.port=8888
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels
+        sablier.enable: "false"
+        sablier.group: "observability"
       replicas: 1
       mode: replicated
       update_config:
@@ -60,7 +66,6 @@ services:
     #   - "55679:55679" # zpages extension
     networks:
       - swarm2swarm
-      - compose2swarm
 
 networks:
   compose2swarm:

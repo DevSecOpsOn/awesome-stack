@@ -1,23 +1,28 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.gogs_server.entrypoints: "web,websecure"
+  traefik.http.routers.gogs_server.rule: "Host(`gogs.docker.local`)"
+  traefik.http.services.gogs_server.loadbalancer.server.port: "3000"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-
-# Gogs SCM
+  # Gogs SCM
   gogs:
     image: gogs/gogs
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=false
-        - sablier.group=vcs
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.gogs_server.entrypoints=web,websecure
-        - traefik.http.routers.gogs_server.rule=Host(`gogs.docker.local`)
-        - traefik.http.services.gogs_server.loadbalancer.server.port=3000
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels
+        sablier.enable: "false"
+        sablier.group: "vcs"
       replicas: 1
       endpoint_mode: vip
       update_config:
@@ -29,7 +34,7 @@ services:
         window: 120s
       resources:
         limits:
-          cpus: '1.0'
+          cpus: "1.0"
           memory: 500M
     domainname: docker.local
     logging:
@@ -51,7 +56,6 @@ services:
       - DOCKER_SECRET_DB
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   gogs_data:
@@ -65,4 +69,4 @@ networks:
   compose2swarm:
     external: true
     swarm2swarm:
-        external: true
+      external: true

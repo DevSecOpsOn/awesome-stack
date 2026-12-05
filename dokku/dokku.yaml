@@ -1,22 +1,27 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.dokku.entrypoints: "web,websecure"
+  traefik.http.routers.dokku.rule: "Host(`dokku.docker.local`)"
+  traefik.http.services.dokku.loadbalancer.server.port: "80"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-
   dokku:
     image: dokku/dokku:0.36.7
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=serverless
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.dokku.entrypoints=web,websecure
-        - traefik.http.routers.dokku.rule=Host(`dokku.docker.local`)
-        - traefik.http.services.dokku.loadbalancer.server.port=80
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "serverless"
       mode: replicated
       replicas: 1
       endpoint_mode: vip
@@ -59,7 +64,6 @@ services:
     #   - "2222:22"
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   dokku_data:

@@ -1,20 +1,72 @@
+x-traefik-labels-adminer: &traefik-labels-adminer
+  traefik.http.routers.adminer_ui.entrypoints: "web,websecure"
+  traefik.http.routers.adminer_ui.rule: "Host(`adminer.docker.local`)"
+  traefik.http.services.adminer_ui.loadbalancer.server.port: "8080"
+  traefik.enable: "true"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-labels-mongo: &traefik-labels-mongo
+  traefik.enable: "true"
+  traefik.http.routers.mongodb.entrypoints: "web,websecure"
+  traefik.http.routers.mongodb.rule: "Host(`mongodb.docker.local`)"
+  traefik.http.services.mongodb.loadbalancer.server.port: "27017"
+  traefik.tcp.routers.mongo.rule: "HostSNI(`*`)"
+  traefik.tcp.routers.mongo.entrypoints: "mongo"
+  traefik.tcp.services.mongo.loadbalancer.server.port: "28017"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-labels-mongo-express: &traefik-labels-mongo-express
+  traefik.enable: "true"
+  traefik.http.routers.mongo_express_ui.entrypoints: "web,websecure"
+  traefik.http.routers.mongo_express_ui.rule: "Host(`mongo-express.docker.local`)"
+  traefik.http.services.mongo_express_ui.loadbalancer.server.port: "8081"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-labels-mysql: &traefik-labels-mysql
+  traefik.enable: "false"
+
+x-traefik-labels-clickhouse: &traefik-labels-clickhouse
+  traefik.enable: "true"
+  traefik.tcp.routers.clickhouse.rule: "HostSNI(`*`)"
+  traefik.tcp.routers.clickhouse.entrypoints: "clickhouse"
+  traefik.tcp.services.clickhouse.loadbalancer.server.port: "9000"
+
+x-traefik-deploy-labels-adminer: &traefik-deploy-labels-adminer
+  <<: *traefik-labels-adminer
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-mongo: &traefik-deploy-labels-mongo
+  <<: *traefik-labels-mongo
+  traefik.swarm.network: "swarm2swarm"
+  traefik.swarm.lbswarm: "false"
+
+x-traefik-deploy-labels-mongo-express: &traefik-deploy-labels-mongo-express
+  <<: *traefik-labels-mongo-express
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-mysql: &traefik-deploy-labels-mysql
+  <<: *traefik-labels-mysql
+
+x-traefik-deploy-labels-clickhouse: &traefik-deploy-labels-clickhouse
+  <<: *traefik-labels-clickhouse
+
 services:
   adminer:
     image: adminer:standalone
     container_name: adminer
     labels:
-      - sablier.enable=true
-      - sablier.group=portals
+      <<: *traefik-labels-adminer
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
+      sablier.group: "portals"
     deploy:
       labels:
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.adminer_ui.entrypoints=web,websecure
-        - traefik.http.routers.adminer_ui.rule=Host(`adminer.docker.local`)
-        - traefik.http.services.adminer_ui.loadbalancer.server.port=8080
-        - traefik.consulcatalog.connect=true
-        - SERVICE_IGNORE=false
+        <<: *traefik-deploy-labels-adminer
+        sablier.enable: "true"
+        sablier.group: "portals"
+        SERVICE_IGNORE: "false"
       replicas: 1
       mode: replicated
       endpoint_mode: vip
@@ -39,25 +91,18 @@ services:
     #   - 8080:8080
     networks:
       - swarm2swarm
-      - compose2swarm
 
   mongo:
+    labels:
+      <<: *traefik-labels-mongo
+      autoxpose.enable: "auto"
     image: mongo
     container_name: mongo
     deploy:
       labels:
-        - sablier.enable=false
-        - sablier.group=database
-        - traefik.enable=true
-        - traefik.swarm.network=swarm2swarm
-        - traefik.swarm.lbswarm=false
-        - traefik.http.routers.mongodb.entrypoints=web,websecure
-        - traefik.http.routers.mongodb.rule=Host(`mongodb.docker.local`)
-        - traefik.http.services.mongodb.loadbalancer.server.port=27017
-        - traefik.tcp.routers.mongo.rule=HostSNI(`*`)
-        - traefik.tcp.routers.mongo.entrypoints=mongo
-        - traefik.tcp.services.mongo.loadbalancer.server.port=28017
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-mongo
+        sablier.enable: "false"
+        sablier.group: "database"
       mode: replicated
       replicas: 1
       update_config:
@@ -91,24 +136,19 @@ services:
     #   - 27017:27017
     networks:
       - swarm2swarm
-      - compose2swarm
 
   mongo-express:
     image: mongo-express
     container_name: mongo-express
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels-mongo-express
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=portals
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.mongo_express_ui.entrypoints=web,websecure
-        - traefik.http.routers.mongo_express_ui.rule=Host(`mongo-express.docker.local`)
-        - traefik.http.services.mongo_express_ui.loadbalancer.server.port=8081
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-mongo-express
+        sablier.enable: "true"
+        sablier.group: "portals"
       replicas: 1
       mode: replicated
       endpoint_mode: vip
@@ -137,16 +177,18 @@ services:
     #   - 8081:8081
     networks:
       - swarm2swarm
-      - compose2swarm
 
   mysql:
+    labels:
+      <<: *traefik-labels-mysql
+      autoxpose.enable: "auto"
     image: mysql:oracle
     container_name: mysql
     deploy:
       labels:
-        - sablier.enable=false
-        - sablier.group=database
-        - traefik.enable=false
+        <<: *traefik-deploy-labels-mysql
+        sablier.enable: "false"
+        sablier.group: "database"
       replicas: 1
       update_config:
         parallelism: 1
@@ -174,16 +216,18 @@ services:
     #   - 3306:3306
     networks:
       - swarm2swarm
-      - compose2swarm
 
   postgres:
+    labels:
+      <<: *traefik-labels-mysql
+      autoxpose.enable: "auto"
     image: postgres:18.1
     container_name: postgres
     deploy:
       labels:
-        - sablier.enable=false
-        - sablier.group=database
-        - traefik.enable=false
+        <<: *traefik-deploy-labels-mysql
+        sablier.enable: "false"
+        sablier.group: "database"
       replicas: 1
       update_config:
         parallelism: 1
@@ -213,19 +257,18 @@ services:
     #   - 5432:5432
     networks:
       - swarm2swarm
-      - compose2swarm
 
   clickhouse:
+    labels:
+      <<: *traefik-labels-clickhouse
+      autoxpose.enable: "auto"
     image: clickhouse/clickhouse-server
     container_name: clickhouse
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=database
-        - traefik.enable=true
-        - traefik.tcp.routers.clickhouse.rule=HostSNI(`*`)
-        - traefik.tcp.routers.clickhouse.entrypoints=clickhouse
-        - traefik.tcp.services.clickhouse.loadbalancer.server.port=9000
+        <<: *traefik-deploy-labels-clickhouse
+        sablier.enable: "true"
+        sablier.group: "database"
       replicas: 1
       update_config:
         parallelism: 1
@@ -264,7 +307,6 @@ services:
     #   - 8123:8123
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   mongodb_data:

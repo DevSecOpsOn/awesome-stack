@@ -1,22 +1,33 @@
+x-traefik-labels-core: &traefik-labels-core
+  traefik.enable: "true"
+  traefik.http.routers.harbor_ui.entrypoints: "web,websecure"
+  traefik.http.routers.harbor_ui.rule: "Host(`harbor.docker.local`)"
+  traefik.http.services.harbor_ui.loadbalancer.server.port: "8080"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-labels-jobservice: &traefik-labels-jobservice
+  traefik.enable: "false"
+
+x-traefik-deploy-labels-core: &traefik-deploy-labels-core
+  <<: *traefik-labels-core
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-jobservice: &traefik-deploy-labels-jobservice
+  <<: *traefik-labels-jobservice
 
 services:
-
   core:
     image: goharbor/harbor-core:v2.15.0
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels-core
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=registry
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.harbor_ui.entrypoints=web,websecure
-        - traefik.http.routers.harbor_ui.rule=Host(`harbor.docker.local`)
-        - traefik.http.services.harbor_ui.loadbalancer.server.port=8080
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-core
+        sablier.enable: "true"
+        sablier.group: "registry"
       mode: replicated
       replicas: 1
       placement:
@@ -40,7 +51,7 @@ services:
       - CONFIG_PATH=/etc/core/app.conf
       - CORE_SECRET=${HARBOR_CORE_SECRET}
       - JOBSERVICE_SECRET=${HARBOR_JOBSERVICE_SECRET}
-      - POSTGRESQL_HOST=db_postgres
+      - POSTGRESQL_HOST=postgres
       - POSTGRESQL_PORT=5432
       - POSTGRESQL_USERNAME=harbor
       - POSTGRESQL_PASSWORD=${DOCKER_SECRET_DB}
@@ -71,13 +82,15 @@ services:
       - ./configs/core/app.conf:/etc/core/app.conf:ro
     networks:
       - swarm2swarm
-      - compose2swarm
 
   jobservice:
+    labels:
+      <<: *traefik-labels-jobservice
+      autoxpose.enable: "auto"
     image: goharbor/harbor-jobservice:v2.15.0
     deploy:
       labels:
-        - traefik.enable=false
+        <<: *traefik-deploy-labels-jobservice
       mode: replicated
       replicas: 1
       placement:
@@ -109,13 +122,15 @@ services:
       - jobservice_data:/var/log/jobs
     networks:
       - swarm2swarm
-      - compose2swarm
 
   registry:
+    labels:
+      <<: *traefik-labels-jobservice
+      autoxpose.enable: "auto"
     image: goharbor/registry-photon:v2.15.0
     deploy:
       labels:
-        - traefik.enable=false
+        <<: *traefik-deploy-labels-jobservice
       mode: replicated
       replicas: 1
       placement:
@@ -143,13 +158,15 @@ services:
       - ./configs/registry/root.crt:/etc/registry/root.crt:ro
     networks:
       - swarm2swarm
-      - compose2swarm
 
   registryctl:
+    labels:
+      <<: *traefik-labels-jobservice
+      autoxpose.enable: "auto"
     image: goharbor/harbor-registryctl:v2.15.0
     deploy:
       labels:
-        - traefik.enable=false
+        <<: *traefik-deploy-labels-jobservice
       mode: replicated
       replicas: 1
       placement:
@@ -182,59 +199,60 @@ services:
       - ./configs/registry/root.crt:/etc/registry/root.crt:ro
     networks:
       - swarm2swarm
-      - compose2swarm
 
-  # trivy:
-  #   image: goharbor/trivy-adapter-photon:v2.15.0
-  #   deploy:
-  #     labels:
-  #       - traefik.enable=false
-  #     mode: replicated
-  #     replicas: 1
-  #     placement:
-  #       max_replicas_per_node: 1
-  #     endpoint_mode: vip
-  #     update_config:
-  #       parallelism: 1
-  #       delay: 10s
-  #     restart_policy:
-  #       condition: any
-  #     resources:
-  #       limits:
-  #         cpus: "1.0"
-  #         memory: 1G
-  #   logging:
-  #     driver: "json-file"
-  #     options:
-  #       max-size: "200k"
-  #       max-file: "10"
-  #   environment:
-  #     - HTTP_PROXY=
-  #     - HTTPS_PROXY=
-  #     - NO_PROXY=harbor_core,harbor_jobservice,harbor_registry,harbor_registryctl,harbor_trivy,db_postgres,redis_server
-  #     - SCANNER_TRIVY_DB_REPOSITORY=goharbor/trivy-db
-  #     - SCANNER_TRIVY_JAVA_DB_REPOSITORY=goharbor/trivy-java-db
-  #     - SCANNER_TRIVY_DEBUG=false
-  #     - SCANNER_TRIVY_VULN_TYPE=os,library
-  #     - SCANNER_TRIVY_SEVERITY=UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
-  #     - SCANNER_TRIVY_SKIP_UPDATE=false
-  #     - SCANNER_TRIVY_OFFLINE_SCAN=false
-  #     - SCANNER_TRIVY_SECURITY_CHECKS=vuln
-  #     - SCANNER_TRIVY_GITHUB_TOKEN=
-  #     - SCANNER_TRIVY_TIMEOUT=5m0s
-  #     - SCANNER_STORE_REDIS_URL=redis://:${DOCKER_SECRET_DB}@redis_server:6379/4?idle_timeout_seconds=30
-  #     - SCANNER_JOB_QUEUE_REDIS_URL=redis://:${DOCKER_SECRET_DB}@redis_server:6379/4?idle_timeout_seconds=30
-  #   volumes:
-  #     - trivy_data:/home/scanner/.cache
-  #   networks:
-  #     - swarm2swarm
-      - compose2swarm
+      # trivy:
+      #   image: goharbor/trivy-adapter-photon:v2.15.0
+      #   deploy:
+      #     labels:
+      #       - traefik.enable=false
+      #     mode: replicated
+      #     replicas: 1
+      #     placement:
+      #       max_replicas_per_node: 1
+      #     endpoint_mode: vip
+      #     update_config:
+      #       parallelism: 1
+      #       delay: 10s
+      #     restart_policy:
+      #       condition: any
+      #     resources:
+      #       limits:
+      #         cpus: "1.0"
+      #         memory: 1G
+      #   logging:
+      #     driver: "json-file"
+      #     options:
+      #       max-size: "200k"
+      #       max-file: "10"
+      #   environment:
+      #     - HTTP_PROXY=
+      #     - HTTPS_PROXY=
+      #     - NO_PROXY=harbor_core,harbor_jobservice,harbor_registry,harbor_registryctl,harbor_trivy,postgres,redis_server
+      #     - SCANNER_TRIVY_DB_REPOSITORY=goharbor/trivy-db
+      #     - SCANNER_TRIVY_JAVA_DB_REPOSITORY=goharbor/trivy-java-db
+      #     - SCANNER_TRIVY_DEBUG=false
+      #     - SCANNER_TRIVY_VULN_TYPE=os,library
+      #     - SCANNER_TRIVY_SEVERITY=UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+      #     - SCANNER_TRIVY_SKIP_UPDATE=false
+      #     - SCANNER_TRIVY_OFFLINE_SCAN=false
+      #     - SCANNER_TRIVY_SECURITY_CHECKS=vuln
+      #     - SCANNER_TRIVY_GITHUB_TOKEN=
+      #     - SCANNER_TRIVY_TIMEOUT=5m0s
+      #     - SCANNER_STORE_REDIS_URL=redis://:${DOCKER_SECRET_DB}@redis_server:6379/4?idle_timeout_seconds=30
+      #     - SCANNER_JOB_QUEUE_REDIS_URL=redis://:${DOCKER_SECRET_DB}@redis_server:6379/4?idle_timeout_seconds=30
+      #   volumes:
+      #     - trivy_data:/home/scanner/.cache
+      #   networks:
+      #     - swarm2swarm
 
   portal:
+    labels:
+      <<: *traefik-labels-jobservice
+      autoxpose.enable: "auto"
     image: goharbor/harbor-portal:v2.15.0
     deploy:
       labels:
-        - traefik.enable=false
+        <<: *traefik-deploy-labels-jobservice
       mode: replicated
       replicas: 1
       placement:
@@ -256,37 +274,35 @@ services:
         max-file: "10"
     networks:
       - swarm2swarm
-      - compose2swarm
 
-  # proxy:
-  #   image: goharbor/nginx-photon:v2.15.0
-  #   deploy:
-  #     labels:
-  #       - traefik.enable=false
-  #     mode: replicated
-  #     replicas: 1
-  #     placement:
-  #       max_replicas_per_node: 1
-  #     endpoint_mode: vip
-  #     update_config:
-  #       parallelism: 1
-  #       delay: 10s
-  #     restart_policy:
-  #       condition: any
-  #     resources:
-  #       limits:
-  #         cpus: "0.5"
-  #         memory: 512M
-  #   logging:
-  #     driver: "json-file"
-  #     options:
-  #       max-size: "200k"
-  #       max-file: "10"
-  #   volumes:
-  #     - ./configs/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-  #   networks:
-  #     - swarm2swarm
-      - compose2swarm
+      # proxy:
+      #   image: goharbor/nginx-photon:v2.15.0
+      #   deploy:
+      #     labels:
+      #       - traefik.enable=false
+      #     mode: replicated
+      #     replicas: 1
+      #     placement:
+      #       max_replicas_per_node: 1
+      #     endpoint_mode: vip
+      #     update_config:
+      #       parallelism: 1
+      #       delay: 10s
+      #     restart_policy:
+      #       condition: any
+      #     resources:
+      #       limits:
+      #         cpus: "0.5"
+      #         memory: 512M
+      #   logging:
+      #     driver: "json-file"
+      #     options:
+      #       max-size: "200k"
+      #       max-file: "10"
+      #   volumes:
+      #     - ./configs/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      #   networks:
+      #     - swarm2swarm
 
 volumes:
   core_data:

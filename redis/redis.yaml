@@ -1,16 +1,33 @@
+x-traefik-labels-server: &traefik-labels-server
+  traefik.enable: "false"
 
+x-traefik-labels-insight: &traefik-labels-insight
+  traefik.enable: "true"
+  traefik.http.routers.redis_insight.entrypoints: "web,websecure"
+  traefik.http.routers.redis_insight.rule: "Host(`redis.docker.local`)"
+  traefik.http.services.redis_insight.loadbalancer.server.port: "5540"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-deploy-labels-server: &traefik-deploy-labels-server
+  <<: *traefik-labels-server
+
+x-traefik-deploy-labels-insight: &traefik-deploy-labels-insight
+  <<: *traefik-labels-insight
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-
   server:
     image: redis:7.4-alpine
     labels:
-      - sablier.enable=false
+      <<: *traefik-labels-server
+      autoxpose.enable: "auto"
+      sablier.enable: "false"
     deploy:
       labels:
-        - sablier.enable=false
-        - sablier.group=database
-        - traefik.enable=false
+        <<: *traefik-deploy-labels-server
+        sablier.enable: "false"
+        sablier.group: "database"
       replicas: 2
       endpoint_mode: vip
       update_config:
@@ -22,7 +39,7 @@ services:
         window: 120s
       resources:
         limits:
-          cpus: '1.0'
+          cpus: "1.0"
           memory: 500M
     logging:
       driver: "json-file"
@@ -36,22 +53,17 @@ services:
       - ./configs/redis.conf:/usr/local/etc/redis
     networks:
       - swarm2swarm
-      - compose2swarm
 
   insight:
     image: redis/redisinsight:latest
     labels:
-      - sablier.enable=true
-      - sablier.group=database
+      <<: *traefik-labels-insight
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
+      sablier.group: "database"
     deploy:
       labels:
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.redis_insight.entrypoints=web,websecure
-        - traefik.http.routers.redis_insight.rule=Host(`redis.docker.local`)
-        - traefik.http.services.redis_insight.loadbalancer.server.port=5540
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-insight
       replicas: 1
       endpoint_mode: vip
       update_config:
@@ -63,7 +75,7 @@ services:
         window: 120s
       resources:
         limits:
-          cpus: '1.0'
+          cpus: "1.0"
           memory: 500M
     logging:
       driver: "json-file"
@@ -84,7 +96,6 @@ services:
       - insight_data:/data
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   server_data:

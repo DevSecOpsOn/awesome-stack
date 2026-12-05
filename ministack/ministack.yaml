@@ -1,22 +1,27 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.ministack.entrypoints: "web,websecure"
+  traefik.http.routers.ministack.rule: "Host(`ministack.docker.local`)"
+  traefik.http.services.ministack.loadbalancer.server.port: "4566"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.network: "swarm2swarm"
+  traefik.swarm.lbswarm: "false"
 
 services:
-
   ministack:
     image: ministackorg/ministack
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=cloud
-        - traefik.enable=true
-        - traefik.swarm.network=swarm2swarm
-        - traefik.swarm.lbswarm=false
-        - traefik.http.routers.ministack.entrypoints=web,websecure
-        - traefik.http.routers.ministack.rule=Host(`ministack.docker.local`)
-        - traefik.http.services.ministack.loadbalancer.server.port=4566
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "cloud"
       mode: replicated
       replicas: 1
       update_config:
@@ -31,7 +36,7 @@ services:
         window: 120s
       resources:
         reservations:
-          cpus: '0.25'
+          cpus: "0.25"
           memory: 20M
     logging:
       driver: "json-file"
@@ -45,7 +50,6 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   ministack_data:

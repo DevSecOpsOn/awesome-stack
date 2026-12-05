@@ -1,21 +1,27 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.homarr_server.entrypoints: "web,websecure"
+  traefik.http.routers.homarr_server.rule: "Host(`devsecopson.docker.local`)"
+  traefik.http.services.homarr_server.loadbalancer.server.port: "7575"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
   homarr:
     image: ghcr.io/homarr-labs/homarr:latest
     labels:
-      - sablier.enable=false
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "false"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=portals
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.homarr_server.entrypoints=web,websecure
-        - traefik.http.routers.homarr_server.rule=Host(`devsecopson.docker.local`)
-        - traefik.http.services.homarr_server.loadbalancer.server.port=7575
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "portals"
       replicas: 1
       endpoint_mode: vip
       update_config:
@@ -38,7 +44,7 @@ services:
       SECRET_ENCRYPTION_KEY: ${HOMARR_SECRET_KEY}
       DB_DRIVER: "node-postgres"
       DB_DIALECT: "postgresql"
-      DB_URL: "postgresql://root:${DOCKER_SECRET_DB}@db_postgres:5432/homarr?sslmode=disable"
+      DB_URL: "postgresql://root:${DOCKER_SECRET_DB}@postgres:5432/homarr?sslmode=disable"
       REDIS_IS_EXTERNAL: "true"
       REDIS_HOST: "redis_server"
       REDIS_USERNAME: "default"
@@ -53,7 +59,6 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   homarr:

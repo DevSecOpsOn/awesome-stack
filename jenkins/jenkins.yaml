@@ -1,24 +1,27 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.jenkins_server.entrypoints: "web,websecure"
+  traefik.http.routers.jenkins_server.rule: "Host(`jenkins.docker.local`)"
+  traefik.http.services.jenkins_server.loadbalancer.server.port: "8080"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.network: "swarm2swarm"
+  traefik.swarm.lbswarm: "false"
 
 services:
-
   jenkins:
     image: jenkins/jenkins:jdk21
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=cicd
-        - traefik.enable=true
-        - traefik.swarm.network=swarm2swarm
-        - traefik.swarm.lbswarm=false
-        - traefik.http.routers.jenkins_server.entrypoints=web,websecure
-        - traefik.http.routers.jenkins_server.rule=Host(`jenkins.docker.local`)
-        - traefik.http.services.jenkins_server.loadbalancer.server.port=8080
-        - traefik.consulcatalog.connect=true
-        - sablier.enable=true
-        - sablier.group=devsecops
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "devsecops"
       mode: replicated
       replicas: 1
       update_config:
@@ -28,24 +31,23 @@ services:
         condition: any
       resources:
         limits:
-            memory: 2G
+          memory: 2G
     logging:
       driver: "json-file"
       options:
         max-size: "200k"
         max-file: "10"
     environment:
-        SERVICE_NAME: jenkins
-        SERVICE_TAGS: ci,cd,deploy
+      SERVICE_NAME: jenkins
+      SERVICE_TAGS: ci,cd,deploy
     # ports:
     #   - "8080:8080"
     #   - "50000:50000"
     networks:
       - swarm2swarm
-      - compose2swarm
 
 networks:
   compose2swarm:
     external: true
   swarm2swarm:
-      external: true
+    external: true

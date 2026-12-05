@@ -1,22 +1,32 @@
+x-traefik-labels-server: &traefik-labels-server
+  traefik.enable: "true"
+  traefik.http.routers.activepieces.entrypoints: "web,websecure"
+  traefik.http.routers.activepieces.rule: "Host(`activepieces.docker.local`)"
+  traefik.http.services.activepieces.loadbalancer.server.port: "80"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-labels-worker: &traefik-labels-worker
+  traefik.enable: "false"
+
+x-traefik-deploy-labels-server: &traefik-deploy-labels-server
+  <<: *traefik-labels-server
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-worker: &traefik-deploy-labels-worker
+  <<: *traefik-labels-worker
 
 services:
-
   server:
     image: activepieces/activepieces:0.70.5
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels-server
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=serverless
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.activepieces.entrypoints=web,websecure
-        - traefik.http.routers.activepieces.rule=Host(`activepieces.docker.local`)
-        - traefik.http.services.activepieces.loadbalancer.server.port=80
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-server
+        sablier.enable: "true"
+        sablier.group: "serverless"
       mode: replicated
       replicas: 1
       endpoint_mode: vip
@@ -47,7 +57,7 @@ services:
       AP_WEBHOOK_TIMEOUT_SECONDS: 30
       AP_TRIGGER_DEFAULT_POLL_INTERVAL: 5
       AP_DB_TYPE: "POSTGRES"
-      AP_POSTGRES_URL: "postgres://root:${DOCKER_SECRET_DB}@db_postgres:5432/activepieces?sslmode=disable"
+      AP_POSTGRES_URL: "postgres://root:${DOCKER_SECRET_DB}@postgres:5432/activepieces?sslmode=disable"
       AP_REDIS_TYPE: "DEFAULT"
       AP_REDIS_USER: "default"
       AP_REDIS_PASSWORD: "${DOCKER_SECRET_DB}"
@@ -70,16 +80,17 @@ services:
     #   - "80:80"
     networks:
       - swarm2swarm
-      - compose2swarm
 
   worker:
     image: activepieces/activepieces:0.70.5
     labels:
-      - sablier.enable=true
-      - sablier.group=serverless
+      <<: *traefik-labels-worker
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
+      sablier.group: "serverless"
     deploy:
       labels:
-        - traefik.enable=false
+        <<: *traefik-deploy-labels-worker
       mode: replicated
       replicas: 1
       endpoint_mode: vip
@@ -113,7 +124,6 @@ services:
       - worker_data:/usr/src/app/packages/server/api/src/assets
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   server_data:

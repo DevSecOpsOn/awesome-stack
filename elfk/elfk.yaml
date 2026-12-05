@@ -1,21 +1,57 @@
+x-traefik-labels-elasticsearch: &traefik-labels-elasticsearch
+  traefik.enable: "true"
+  traefik.http.routers.elasticsearch.entrypoints: "web,websecure"
+  traefik.http.routers.elasticsearch.rule: "Host(`elasticsearch.docker.local`)"
+  traefik.http.services.elasticsearch.loadbalancer.server.port: "9200"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-labels-kibana: &traefik-labels-kibana
+  traefik.enable: "true"
+  traefik.http.routers.kibana.entrypoints: "web,websecure"
+  traefik.http.routers.kibana.rule: "Host(`kibana.docker.local`)"
+  traefik.http.services.kibana.loadbalancer.server.port: "5601"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-labels-filebeat: &traefik-labels-filebeat
+  traefik.enable: "false"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-labels-logstash: &traefik-labels-logstash
+  traefik.enable: "true"
+  traefik.http.routers.logstash.entrypoints: "web,websecure"
+  traefik.http.routers.logstash.rule: "Host(`logstash.docker.local`)"
+  traefik.http.services.logstash.loadbalancer.server.port: "5400"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-deploy-labels-elasticsearch: &traefik-deploy-labels-elasticsearch
+  <<: *traefik-labels-elasticsearch
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-kibana: &traefik-deploy-labels-kibana
+  <<: *traefik-labels-kibana
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-filebeat: &traefik-deploy-labels-filebeat
+  <<: *traefik-labels-filebeat
+
+x-traefik-deploy-labels-logstash: &traefik-deploy-labels-logstash
+  <<: *traefik-labels-logstash
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
   elasticsearch:
+    labels:
+      <<: *traefik-labels-elasticsearch
+      autoxpose.enable: "auto"
     image: docker.elastic.co/elasticsearch/elasticsearch:9.1.4
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=log 
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.elasticsearch.entrypoints=web,websecure
-        - traefik.http.routers.elasticsearch.rule=Host(`elasticsearch.docker.local`)
-        - traefik.http.services.elasticsearch.loadbalancer.server.port=9200
-        - traefik.consulcatalog.connect=true
-        - sablier.enable=true
-        - sablier.group=devsecops
+        <<: *traefik-deploy-labels-elasticsearch
+        sablier.enable: "true"
+        sablier.group: "devsecops"
       mode: replicated
       replicas: 1
       update_config:
@@ -45,21 +81,17 @@ services:
     #   - "9200:9200"
     networks:
       - swarm2swarm
-      - compose2swarm
 
   kibana:
+    labels:
+      <<: *traefik-labels-kibana
+      autoxpose.enable: "auto"
     image: docker.elastic.co/kibana/kibana:9.1.4
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=log 
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.kibana.entrypoints=web,websecure
-        - traefik.http.routers.kibana.rule=Host(`kibana.docker.local`)
-        - traefik.http.services.kibana.loadbalancer.server.port=5601
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-kibana
+        sablier.enable: "true"
+        sablier.group: "log"
       mode: replicated
       replicas: 1
       update_config:
@@ -90,16 +122,17 @@ services:
     #   - "5601:5601"
     networks:
       - swarm2swarm
-      - compose2swarm
 
   filebeat:
+    labels:
+      <<: *traefik-labels-filebeat
+      autoxpose.enable: "auto"
     image: docker.elastic.co/beats/filebeat:9.1.4
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=log 
-        - traefik.enable=false
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-filebeat
+        sablier.enable: "true"
+        sablier.group: "log"
       mode: replicated
       replicas: 1
       update_config:
@@ -131,21 +164,17 @@ services:
     #   - 5066:5066
     networks:
       - swarm2swarm
-      - compose2swarm
 
   logstash:
+    labels:
+      <<: *traefik-labels-logstash
+      autoxpose.enable: "auto"
     image: docker.elastic.co/logstash/logstash:9.1.4
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=log 
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.logstash.entrypoints=web,websecure
-        - traefik.http.routers.logstash.rule=Host(`logstash.docker.local`)
-        - traefik.http.services.logstash.loadbalancer.server.port=5400
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-logstash
+        sablier.enable: "true"
+        sablier.group: "log"
       mode: replicated
       replicas: 1
       update_config:
@@ -176,16 +205,17 @@ services:
       - ./configs/logstash.conf:/opt/logstash.conf:rw
     networks:
       - swarm2swarm
-      - compose2swarm
 
   metricbeat:
+    labels:
+      <<: *traefik-labels-filebeat
+      autoxpose.enable: "auto"
     image: docker.elastic.co/beats/metricbeat:9.1.4
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=log
-        - traefik.enable=false
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-filebeat
+        sablier.enable: "true"
+        sablier.group: "log"
       mode: replicated
       replicas: 1
       update_config:
@@ -220,7 +250,6 @@ services:
     #   - 5067:5067
     networks:
       - swarm2swarm
-      - compose2swarm
 
 networks:
   compose2swarm:

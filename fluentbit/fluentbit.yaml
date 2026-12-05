@@ -1,24 +1,27 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.fluentbit_server.entrypoints: "web,websecure"
+  traefik.http.routers.fluentbit_server.rule: "Host(`fluentbit.docker.local`)"
+  traefik.http.services.fluentbit_server.loadbalancer.server.port: "2020"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-
   fluentbit:
     image: fluent/fluent-bit:latest
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=log
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.fluentbit_server.entrypoints=web,websecure
-        - traefik.http.routers.fluentbit_server.rule=Host(`fluentbit.docker.local`)
-        - traefik.http.services.fluentbit_server.loadbalancer.server.port=2020
-        - traefik.consulcatalog.connect=true
-        - sablier.enable=true
-        - sablier.group=devsecops
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "devsecops"
       replicas: 1
       mode: replicated
       update_config:
@@ -53,7 +56,6 @@ services:
       # - /var/lib/docker/containers:/var/lib/docker/containers:ro
     networks:
       - swarm2swarm
-      - compose2swarm
 
 networks:
   compose2swarm:

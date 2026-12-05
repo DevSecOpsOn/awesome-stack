@@ -2,6 +2,8 @@ name: linkedin_agent
 
 services:
   linkedin-agent-api:
+    labels:
+      - autoxpose.enable=auto
     build:
       context: .
       dockerfile: Dockerfile
@@ -12,7 +14,7 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=postgres://root:${DOCKER_SECRET_DB}@db_postgres:5432/linkedin?sslmode=disable
+      - DATABASE_URL=postgres://root:${DOCKER_SECRET_DB}@postgres:5432/linkedin?sslmode=disable
       - OLLAMA_URL=http://127.0.0.1:11434/api/chat
       - OLLAMA_MODEL=nemotron-3-nano:30b
     extra_hosts:
@@ -26,7 +28,7 @@ services:
         max-size: "10m"
         max-file: "3"
     networks:
-      - compose2swarm
+       
 
   # Uncomment if you don't have already an ollama instance on your swarm
   # ollama-service:
@@ -38,7 +40,7 @@ services:
   #   volumes:
   #     - ollama_model_data:/root/.ollama
   #   networks:
-  #     - compose2swarm
+  #      
 
   # ollama-bootstrap:
   #   image: curlimages/curl:latest
@@ -58,7 +60,7 @@ services:
   #       curl -X POST http://ollama_server:11434/api/pull -d '{"name": "nemotron-3-nano:30b"}'
   #       echo "🚀 Model layer pulling loop complete. Disengaging bootstrap container lifecycle."
   #   networks:
-  #     - compose2swarm
+  #      
 
 volumes:
   ollama_model_data:

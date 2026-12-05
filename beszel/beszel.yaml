@@ -1,22 +1,33 @@
+x-traefik-labels-server: &traefik-labels-server
+  traefik.enable: "true"
+  traefik.http.routers.beszel_mon.entrypoints: "web,websecure"
+  traefik.http.routers.beszel_mon.rule: "Host(`beszel.docker.local`)"
+  traefik.http.services.beszel_mon.loadbalancer.server.port: "8090"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-labels-agent: &traefik-labels-agent
+  traefik.enable: "true"
+  traefik.http.services.beszel-agent.loadbalancer.server.port: "45876"
+
+x-traefik-deploy-labels-server: &traefik-deploy-labels-server
+  <<: *traefik-labels-server
+  traefik.swarm.lbswarm: "false"
+
+x-traefik-deploy-labels-agent: &traefik-deploy-labels-agent
+  <<: *traefik-labels-agent
 
 services:
-
   server:
     image: henrygd/beszel:latest
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels-server
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=monitoring
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.beszel_mon.entrypoints=web,websecure
-        - traefik.http.routers.beszel_mon.rule=Host(`beszel.docker.local`)
-        - traefik.http.services.beszel_mon.loadbalancer.server.port=8090
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-server
+        sablier.enable: "true"
+        sablier.group: "monitoring"
       replicas: 1
       endpoint_mode: vip
       update_config:
@@ -42,19 +53,20 @@ services:
       - host.docker.internal:host-gateway
     networks:
       - swarm2swarm
-      - compose2swarm
 
   agent:
+    labels:
+      <<: *traefik-labels-agent
+      autoxpose.enable: "auto"
     image: henrygd/beszel-agent
     container_name: beszel-agent
     deploy:
       mode: replicated
       replicas: 1
       labels:
-        - sablier.enable=true
-        - sablier.group=monitoring 
-        - "traefik.enable=true"
-        - "traefik.http.services.beszel-agent.loadbalancer.server.port=45876"
+        <<: *traefik-deploy-labels-agent
+        sablier.enable: "true"
+        sablier.group: "monitoring"
       update_config:
         parallelism: 1
         delay: 10s
@@ -74,7 +86,7 @@ services:
     environment:
       LISTEN: 45876
       # 'UPDATE WITH YOUR PUBLIC KEY (copy from "Add system" dialog)'
-      KEY: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIJ63VGxEbhh0W9LgxDGjj1gCJgfD2tRKiAeHi3Znfkt'
+      KEY: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIJ63VGxEbhh0W9LgxDGjj1gCJgfD2tRKiAeHi3Znfkt"
       HUB_URL: http://beszel_server:8090
       # Update the KEY and TOKEN environment variables with your public key and token, then restart the agent
       # Note: Update and export below environment variable with your token http://beszel.docker.local/settings/tokens
@@ -87,7 +99,6 @@ services:
       # - /mnt/disk/.beszel:/extra-filesystems/sda1:ro
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   beszel_data:
@@ -99,4 +110,4 @@ networks:
   compose2swarm:
     external: true
   swarm2swarm:
-      external: true
+    external: true

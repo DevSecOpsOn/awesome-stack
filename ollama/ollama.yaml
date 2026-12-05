@@ -1,22 +1,28 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.ollama.entrypoints: "web,websecure"
+  traefik.http.routers.ollama.rule: "Host(`ollama.docker.local`)"
+  traefik.http.services.ollama.loadbalancer.server.port: "11434"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-  
   server:
     image: ollama/ollama
     labels:
-      - sablier.enable=false
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "false"
     deploy:
       labels:
-        - sablier.enable=false
-        - sablier.group=ai
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.ollama.entrypoints=web,websecure
-        - traefik.http.routers.ollama.rule=Host(`ollama.docker.local`)
-        - traefik.http.services.ollama.loadbalancer.server.port=11434
-        - traefik.consulcatalog.connect=true
-      replicas: 0 # 1 in case we want to run it as a container 
+        <<: *traefik-deploy-labels
+        sablier.enable: "false"
+        sablier.group: "ai"
+      replicas: 0 # 1 in case we want to run it as a container
       mode: replicated
       endpoint_mode: vip
       update_config:
@@ -46,7 +52,6 @@ services:
     #   - 11434:11434
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   ollama_data:

@@ -1,22 +1,27 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.miniblue.entrypoints: "web,websecure"
+  traefik.http.routers.miniblue.rule: "Host(`miniblue.docker.local`)"
+  traefik.http.services.miniblue.loadbalancer.server.port: "4566"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.network: "swarm2swarm"
+  traefik.swarm.lbswarm: "false"
 
 services:
-
   miniblue:
     image: moabukar/miniblue:latest
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=cloud
-        - traefik.enable=true
-        - traefik.swarm.network=swarm2swarm
-        - traefik.swarm.lbswarm=false
-        - traefik.http.routers.miniblue.entrypoints=web,websecure
-        - traefik.http.routers.miniblue.rule=Host(`miniblue.docker.local`)
-        - traefik.http.services.miniblue.loadbalancer.server.port=4566
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "cloud"
       mode: replicated
       replicas: 1
       update_config:
@@ -31,7 +36,7 @@ services:
         window: 120s
       resources:
         reservations:
-          cpus: '0.25'
+          cpus: "0.25"
           memory: 20M
     logging:
       driver: "json-file"
@@ -46,7 +51,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - swarm2swarm
-      - compose2swarm
+
     # Rafael Caer - 21 3179-2341
 
 volumes:

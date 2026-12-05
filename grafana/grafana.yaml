@@ -1,20 +1,74 @@
+x-traefik-labels-loki: &traefik-labels-loki
+  traefik.enable: "true"
+  traefik.http.routers.grafana_loki.entrypoints: "web,websecure"
+  traefik.http.routers.grafana_loki.rule: "Host(`loki.docker.local`)"
+  traefik.http.services.grafana_loki.loadbalancer.server.port: "3100"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-labels-alloy: &traefik-labels-alloy
+  traefik.enable: "true"
+  traefik.http.routers.alloy_server.entrypoints: "web,websecure"
+  traefik.http.routers.alloy_server.rule: "Host(`alloy.docker.local`)"
+  traefik.http.services.alloy_server.loadbalancer.server.port: "12345"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-labels-tempo: &traefik-labels-tempo
+  traefik.enable: "true"
+  traefik.http.routers.grafana_tempo.entrypoints: "web,websecure"
+  traefik.http.routers.grafana_tempo.rule: "Host(`tempo.docker.local`)"
+  traefik.http.services.grafana_tempo.loadbalancer.server.port: "3200"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-labels-mimir: &traefik-labels-mimir
+  traefik.enable: "true"
+  traefik.http.routers.grafana_mimir.entrypoints: "web,websecure"
+  traefik.http.routers.grafana_mimir.rule: "Host(`mimir.docker.local`)"
+  traefik.http.services.grafana_mimir.loadbalancer.server.port: "8080"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-labels-grafana: &traefik-labels-grafana
+  traefik.enable: "true"
+  traefik.http.routers.grafana_oss.entrypoints: "web,websecure"
+  traefik.http.routers.grafana_oss.rule: "Host(`grafana.docker.local`)"
+  traefik.http.services.grafana_oss.loadbalancer.server.port: "3000"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-deploy-labels-loki: &traefik-deploy-labels-loki
+  <<: *traefik-labels-loki
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-alloy: &traefik-deploy-labels-alloy
+  <<: *traefik-labels-alloy
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-tempo: &traefik-deploy-labels-tempo
+  <<: *traefik-labels-tempo
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-mimir: &traefik-deploy-labels-mimir
+  <<: *traefik-labels-mimir
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-grafana: &traefik-deploy-labels-grafana
+  <<: *traefik-labels-grafana
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-
   loki:
+    labels:
+      <<: *traefik-labels-loki
+      autoxpose.enable: "auto"
     image: grafana/loki:latest
     deploy:
       labels:
-        - sablier.enable=false
-        - sablier.group=monitoring 
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.grafana_loki.entrypoints=web,websecure
-        - traefik.http.routers.grafana_loki.rule=Host(`loki.docker.local`)
-        - traefik.http.services.grafana_loki.loadbalancer.server.port=3100
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-loki
+        sablier.enable: "false"
+        sablier.group: "monitoring"
       replicas: 1
       mode: replicated
       update_config:
@@ -41,21 +95,17 @@ services:
     #   - "3100:3100"
     networks:
       - swarm2swarm
-      - compose2swarm
 
   alloy:
+    labels:
+      <<: *traefik-labels-alloy
+      autoxpose.enable: "auto"
     image: grafana/alloy:latest
     deploy:
       labels:
-        - sablier.enable=false
-        - sablier.group=monitoring
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.alloy_server.entrypoints=web,websecure
-        - traefik.http.routers.alloy_server.rule=Host(`alloy.docker.local`)
-        - traefik.http.services.alloy_server.loadbalancer.server.port=12345
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-alloy
+        sablier.enable: "false"
+        sablier.group: "monitoring"
       replicas: 1
       mode: replicated
       update_config:
@@ -81,21 +131,17 @@ services:
       - ./config/alloy/config.alloy:/etc/alloy/config.alloy:rw
     networks:
       - swarm2swarm
-      - compose2swarm
 
   tempo:
+    labels:
+      <<: *traefik-labels-tempo
+      autoxpose.enable: "auto"
     image: grafana/tempo:latest
     deploy:
       labels:
-        - sablier.enable=false
-        - sablier.group=monitoring
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.grafana_tempo.entrypoints=web,websecure
-        - traefik.http.routers.grafana_tempo.rule=Host(`tempo.docker.local`)
-        - traefik.http.services.grafana_tempo.loadbalancer.server.port=3200
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-tempo
+        sablier.enable: "false"
+        sablier.group: "monitoring"
       replicas: 1
       mode: replicated
       update_config:
@@ -140,21 +186,17 @@ services:
     #   - "9411:9411" # zipkin
     networks:
       - swarm2swarm
-      - compose2swarm
 
   mimir:
+    labels:
+      <<: *traefik-labels-mimir
+      autoxpose.enable: "auto"
     image: grafana/mimir:latest
     deploy:
       labels:
-        - sablier.enable=false
-        - sablier.group=monitoring
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.grafana_mimir.entrypoints=web,websecure
-        - traefik.http.routers.grafana_mimir.rule=Host(`mimir.docker.local`)
-        - traefik.http.services.grafana_mimir.loadbalancer.server.port=8080
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-mimir
+        sablier.enable: "false"
+        sablier.group: "monitoring"
       replicas: 1
       mode: replicated
       update_config:
@@ -196,21 +238,17 @@ services:
     #   - "9009:9009"   # gRPC
     networks:
       - swarm2swarm
-      - compose2swarm
 
   grafana:
+    labels:
+      <<: *traefik-labels-grafana
+      autoxpose.enable: "auto"
     image: grafana/grafana-oss:main
     deploy:
       labels:
-        - sablier.enable=false
-        - sablier.group=monitoring
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.grafana_oss.entrypoints=web,websecure
-        - traefik.http.routers.grafana_oss.rule=Host(`grafana.docker.local`)
-        - traefik.http.services.grafana_oss.loadbalancer.server.port=3000
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels-grafana
+        sablier.enable: "false"
+        sablier.group: "monitoring"
       replicas: 1
       mode: replicated
       update_config:
@@ -236,7 +274,7 @@ services:
       GF_SERVER_DOMAIN: "docker.local"
       GF_SERVER_ENABLE_GZIP: "true"
       GF_DATABASE_TYPE: "postgres"
-      GF_DATABASE_URL: "postgres://root:${DOCKER_SECRET_DB}@db_postgres:5432/grafana?sslmode=disable"
+      GF_DATABASE_URL: "postgres://root:${DOCKER_SECRET_DB}@postgres:5432/grafana?sslmode=disable"
       GF_SECURITY_ADMIN_USER: "admin"
       GF_SECURITY_ADMIN_PASSWORD: ${DOCKER_SECRET_DB}
       GF_SECURITY_ADMIN_EMAIL: "rdgacarvalho@gmail.com"
@@ -251,7 +289,6 @@ services:
       - ./config/grafana/:/etc/grafana/provisioning/:rw
     networks:
       - swarm2swarm
-      - compose2swarm
 
 volumes:
   grafana:

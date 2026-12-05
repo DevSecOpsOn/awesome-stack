@@ -1,23 +1,28 @@
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.linkerd_mesh.entrypoints: "web,websecure"
+  traefik.http.routers.linkerd_mesh.rule: "Host(`linkerd.docker.local`)"
+  traefik.http.services.linkerd_mesh.loadbalancer.server.port: "9990"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-
-# Linked Admin
+  # Linked Admin
   linkerd:
     image: buoyantio/linkerd:nightly
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=mesh
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.linkerd_mesh.entrypoints=web,websecure
-        - traefik.http.routers.linkerd_mesh.rule=Host(`linkerd.docker.local`)
-        - traefik.http.services.linkerd_mesh.loadbalancer.server.port=9990
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "mesh"
       replicas: 1
       endpoint_mode: vip
       update_config:
@@ -37,8 +42,8 @@ services:
         max-size: "200k"
         max-file: "10"
     environment:
-        SERVICE_NAME: linkerd
-        SERVICE_TAGS: mesh, service_mesh, linkerd, linkerd_service
+      SERVICE_NAME: linkerd
+      SERVICE_TAGS: mesh, service_mesh, linkerd, linkerd_service
     volumes:
       - ./config/config.yaml:/config.yaml
     # Passing config.yaml file as args to docker
@@ -50,10 +55,9 @@ services:
     #   - 4140:4140
     networks:
       - swarm2swarm
-      - compose2swarm
 
 networks:
   compose2swarm:
     external: true
     swarm2swarm:
-        external: true
+      external: true

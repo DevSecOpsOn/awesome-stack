@@ -1,22 +1,27 @@
-version: "3.9"
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.n8n.entrypoints: "web,websecure"
+  traefik.http.routers.n8n.rule: "Host(`n8n.docker.local`)"
+  traefik.http.services.n8n.loadbalancer.server.port: "5678"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-
   n8n:
     image: n8nio/n8n:latest
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=ai
-        - traefik.enable=true
-        - traefik.swarm.lbswarm=false
-        - traefik.swarm.network=swarm2swarm
-        - traefik.http.routers.n8n.entrypoints=web,websecure
-        - traefik.http.routers.n8n.rule=Host(`n8n.docker.local`)
-        - traefik.http.services.n8n.loadbalancer.server.port=5678
-        - traefik.consulcatalog.connect=true
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "ai"
       mode: replicated
       replicas: 1
       endpoint_mode: vip
@@ -47,11 +52,11 @@ services:
       WEBHOOK_URL: "http://n8n.docker.local"
       GENERIC_TIMEZONE: "Europe/Lisbon"
       DB_TYPE: "postgresdb"
-      DB_POSTGRESDB_HOST: "db_postgres"
-      DB_POSTGRESDB_PORT: 5432
-      DB_POSTGRESDB_DATABASE: "n8n"
-      DB_POSTGRESDB_USER: "root"
-      DB_POSTGRESDB_PASSWORD: "${DOCKER_SECRET_DB}"
+      postgresDB_HOST: "postgres"
+      postgresDB_PORT: 5432
+      postgresDB_DATABASE: "n8n"
+      postgresDB_USER: "root"
+      postgresDB_PASSWORD: "${DOCKER_SECRET_DB}"
       N8N_RUNNERS_ENABLED: "true"
       N8N_SECURE_COOKIE: "false"
     volumes:
@@ -62,7 +67,6 @@ services:
     #   - "5678:5678"
     networks:
       - swarm2swarm
-      - compose2swarm
 
 networks:
   compose2swarm:

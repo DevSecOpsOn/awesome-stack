@@ -1,33 +1,48 @@
+x-traefik-labels-portal1: &traefik-labels-portal1
+  traefik.enable: "true"
+  traefik.http.routers.portal1.entrypoints: "web,websecure"
+  traefik.http.routers.portal1.rule: "HostRegexp(`app1.{ip:.*}.docker.local`)"
+  traefik.http.services.portal1.loadbalancer.server.port: "80"
+  traefik.consulcatalog.connect: "false"
 
+x-traefik-labels-portal2: &traefik-labels-portal2
+  traefik.enable: "true"
+  traefik.http.routers.portal2.entrypoints: "web,websecure"
+  traefik.http.routers.portal2.rule: "Host(`portal2.docker.local`)"
+  traefik.http.services.portal2.loadbalancer.server.port: "80"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-deploy-labels-portal1: &traefik-deploy-labels-portal1
+  <<: *traefik-labels-portal1
+  traefik.swarm.network: "swarm2swarm"
+
+x-traefik-deploy-labels-portal2: &traefik-deploy-labels-portal2
+  <<: *traefik-labels-portal2
+  traefik.swarm.network: "swarm2swarm"
 
 services:
-
   portal1:
     image: traefik/whoami
     labels:
-      - sablier.enable=true
+      <<: *traefik-labels-portal1
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
     deploy:
       labels:
-        - sablier.enable=true
-        - sablier.group=loadbalancer
+        <<: *traefik-deploy-labels-portal1
+        sablier.enable: "true"
+        sablier.group: "loadbalancer"
+        consul.service.name: "portal1"
+        consul.service.tags: "web,blue"
+        consul.service.port: "80"
+        consul.service.address: "{{.Node.IP}}"
+        consul.service.check.http: "http://{{.Node.IP}}:{{.Port}}/"
+        consul.service.check.interval: "10s"
+        consul.service.check.timeout: "3s"
         # Enable Traefik for this service
-        - traefik.enable=true
-        - traefik.swarm.network=swarm2swarm
         # Docker provider configuration (primary)
-        - traefik.http.routers.portal1.entrypoints=web,websecure
-        - traefik.http.routers.portal1.rule=Host(`portal1.docker.local`)
-        - traefik.http.routers.portal1.rule=HostRegexp(`app1.{ip:.*}.docker.local`)
-        - traefik.http.services.portal1.loadbalancer.server.port=80
         # Consul service registration via Docker labels
-        - consul.service.name=portal1
-        - consul.service.tags=web,blue
-        - consul.service.port=80
-        - consul.service.address={{.Node.IP}}
-        - consul.service.check.http=http://{{.Node.IP}}:{{.Port}}/
-        - consul.service.check.interval=10s
-        - consul.service.check.timeout=3s
         # Traefik metadata for Consul Catalog provider
-        - traefik.consulcatalog.connect=true
       replicas: 1
       endpoint_mode: vip
       update_config:
@@ -37,7 +52,7 @@ services:
         condition: any
       resources:
         limits:
-          cpus: '1.0'
+          cpus: "1.0"
           memory: 500M
     logging:
       driver: "json-file"
@@ -46,32 +61,28 @@ services:
         max-file: "10"
     networks:
       - swarm2swarm
-      - compose2swarm
 
   portal2:
     image: traefik/whoami
     labels:
-      - sablier.enable=true
-      - sablier.group=test
+      <<: *traefik-labels-portal2
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
+      sablier.group: "test"
     deploy:
       labels:
+        <<: *traefik-deploy-labels-portal2
+        consul.service.name: "portal2"
+        consul.service.tags: "web,green"
+        consul.service.port: "80"
+        consul.service.address: "{{.Node.IP}}"
+        consul.service.check.http: "http://{{.Node.IP}}:{{.Port}}/"
+        consul.service.check.interval: "10s"
+        consul.service.check.timeout: "3s"
         # Enable Traefik for this service
-        - traefik.enable=true
-        - traefik.swarm.network=swarm2swarm
         # Docker provider configuration (primary)
-        - traefik.http.routers.portal2.entrypoints=web,websecure
-        - traefik.http.routers.portal2.rule=Host(`portal2.docker.local`)
-        - traefik.http.services.portal2.loadbalancer.server.port=80
         # Consul service registration via Docker labels
-        - consul.service.name=portal2
-        - consul.service.tags=web,green
-        - consul.service.port=80
-        - consul.service.address={{.Node.IP}}
-        - consul.service.check.http=http://{{.Node.IP}}:{{.Port}}/
-        - consul.service.check.interval=10s
-        - consul.service.check.timeout=3s
         # Traefik metadata for Consul Catalog provider
-        - traefik.consulcatalog.connect=true
       replicas: 1
       endpoint_mode: vip
       update_config:
@@ -81,7 +92,7 @@ services:
         condition: any
       resources:
         limits:
-          cpus: '1.0'
+          cpus: "1.0"
           memory: 500M
     logging:
       driver: "json-file"
@@ -90,7 +101,6 @@ services:
         max-file: "10"
     networks:
       - swarm2swarm
-      - compose2swarm
 
 networks:
   compose2swarm:

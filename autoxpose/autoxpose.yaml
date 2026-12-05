@@ -1,0 +1,69 @@
+services:
+
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    container_name: autoxpose-docker-proxy
+    restart: unless-stopped
+    # Silence HAProxy's startup warnings without vendoring its template.
+    entrypoint: ["/bin/sh", "/usr/local/bin/autoxpose-proxy-entrypoint.sh"]
+    command: ["haproxy", "-f", "/tmp/haproxy.cfg"]
+    environment:
+      - CONTAINERS=1
+      - EVENTS=1
+      - INFO=1
+      - NETWORKS=1
+      - POST=0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./proxy-entrypoint.sh:/usr/local/bin/autoxpose-proxy-entrypoint.sh:ro
+    networks:
+      - swarm2swarm
+    deploy:
+      placement:
+        constraints:
+          - node.role == manager
+
+  autoxpose:
+    image: mostafawahied/autoxpose:latest
+    container_name: autoxpose
+    labels:
+      - autoxpose.enable=auto
+      - autoxpose.subdomain=autoxpose
+    deploy:
+      replicas: 1
+      mode: replicated
+      endpoint_mode: vip
+      placement:
+        constraints:
+          - node.role == manager
+      restart_policy:
+        condition: any
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 500M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "200k"
+        max-file: "10"
+    environment:
+      - DOCKER_HOST=tcp://docker-proxy:2375
+      - SERVER_IP=${SERVER_IP:-177.192.21.189}
+      - LAN_IP=${LAN_IP:-192.168.0.18}
+    ports:
+      - "4949:3000"
+    volumes:
+      - autoxpose-data:/app/packages/backend/data
+    networks:
+      - swarm2swarm
+
+volumes:
+  autoxpose-data:
+    driver: local
+
+networks:
+  compose2swarm:
+    external: true
+  swarm2swarm:
+    external: true
