@@ -1,0 +1,17 @@
+{
+  "name": "awesome-stack",
+  "short_name": "awesome-stack",
+  "description": "Docker stacks for DevOps, DevSecOps and SRE teams, deployable with one Makefile.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1416",
+  "theme_color": "#0b1416",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

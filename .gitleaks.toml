@@ -1,0 +1,4 @@
+# Extend the built-in ruleset; project-specific suppressions live in
+# .gitleaksignore as line-precise fingerprints.
+[extend]
+useDefault = true

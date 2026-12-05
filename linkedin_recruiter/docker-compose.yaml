@@ -1,5 +1,5 @@
-name: linkedin_agent
-
+# Project name comes from the Makefile (``-p <stack>``), so it is not pinned
+# here: ``docker stack config`` rejects a top-level ``name`` key.
 services:
   linkedin-agent-api:
     labels:
@@ -28,7 +28,7 @@ services:
         max-size: "10m"
         max-file: "3"
     networks:
-       
+      - compose2swarm
 
   # Uncomment if you don't have already an ollama instance on your swarm
   # ollama-service:
@@ -40,7 +40,7 @@ services:
   #   volumes:
   #     - ollama_model_data:/root/.ollama
   #   networks:
-  #      
+  #
 
   # ollama-bootstrap:
   #   image: curlimages/curl:latest
@@ -60,7 +60,7 @@ services:
   #       curl -X POST http://ollama_server:11434/api/pull -d '{"name": "nemotron-3-nano:30b"}'
   #       echo "🚀 Model layer pulling loop complete. Disengaging bootstrap container lifecycle."
   #   networks:
-  #      
+  #
 
 volumes:
   ollama_model_data:

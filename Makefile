@@ -205,7 +205,7 @@ echo "🧹 Pruned unused $(RESOURCES)."; \
 endef
 
 # Define PHONY targets to ensure they always execute
-.PHONY: all default setup check check_docker init network volumes secrets prepare devops devsecops podman kiri update-hosts show-stacks vault_unseal remove-stack remove-podman droneci help deploy engines
+.PHONY: all default setup check check_docker init network volumes secrets runtime-files prepare devops devsecops podman kiri update-hosts show-stacks vault_unseal remove-stack remove-podman droneci help deploy engines lint site
 
 # Default target (shows available parameters)
 default: help
@@ -223,7 +223,8 @@ help:
 	@echo "  network        - Create overlay (docker) or bridge (kiri/podman) networks"
 	@echo "  volumes        - Create external volumes required by the stacks"
 	@echo "  secrets        - Create Swarm secrets (docker) or $(ENV_FILE) (kiri/podman)"
-	@echo "  prepare        - Run check + init + network + volumes + secrets"
+	@echo "  runtime-files  - Create git-ignored env files, ACME store and tokens"
+	@echo "  prepare        - Run check + init + network + volumes + secrets + runtime-files"
 	@echo "  setup          - Prepare the engine and deploy essential stacks"
 	@echo "  deploy         - Deploy essential stacks (MINIMAL)"
 	@echo "  devops         - Deploy Dev / Ops essential stacks"
@@ -232,6 +233,8 @@ help:
 	@echo "  podman         - Deploy DevSecOps stacks with Podman (Compose mode)"
 	@echo "  update-hosts   - Update /etc/hosts with stack FQDN"
 	@echo "  show-stacks    - Show running stacks/containers on the selected engine"
+	@echo "  lint           - Reproduce the CI validation locally"
+	@echo "  site           - Build the GitHub Pages artifact in site/dist"
 	@echo "  remove-stack   - Remove the stacks defined in this Makefile"
 	@echo "  remove-podman  - Alias for: make ENGINE=podman remove-stack"
 	@echo "  droneci        - Enable repositories and secrets in Drone"
@@ -321,8 +324,27 @@ secrets:
 		echo "ℹ️  $(ENGINE) has no Swarm secrets; values are injected via $(ENV_FILE)."; \
 	fi
 
+# Create the git-ignored runtime files that stack definitions reference
+# (webhookrelay env files, Traefik ACME store, Prometheus token). The values are
+# placeholders; `make secrets` fills the ones that can be generated locally.
+runtime-files:
+	@./scripts/prepare-runtime.sh
+
 # Everything a deploy needs, in the right order for every engine
-prepare: check init network volumes secrets
+prepare: check init network volumes secrets runtime-files
+
+# Reproduce the CI gate locally. Docker is required for rendering; yamllint and
+# shellcheck are optional and skipped with a hint when missing.
+lint:
+	@./scripts/prepare-runtime.sh
+	@python3 -c 'import yaml' 2>/dev/null || { echo "❌ PyYAML is required: python3 -m pip install PyYAML"; exit 1; }
+	@python3 scripts/validate_stacks.py --all --compose --stack --allowlist scripts/ci-allowlist.json
+	@if command -v yamllint >/dev/null 2>&1; then ./scripts/lint-yaml.sh; else echo "ℹ️  yamllint not installed; skipping YAML lint."; fi
+	@if command -v shellcheck >/dev/null 2>&1; then find . -name '*.sh' -not -path './.git/*' -not -path './site/node_modules/*' -print0 | xargs -0 shellcheck; else echo "ℹ️  shellcheck not installed; skipping script lint."; fi
+
+# Build the static site exactly like .github/workflows/pages.yml does.
+site:
+	@cd site && npm ci --no-audit --no-fund && npm run build
 
 # Deploy DevOps stacks
 devops: prepare show-stacks update-hosts

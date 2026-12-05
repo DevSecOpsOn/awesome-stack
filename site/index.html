@@ -1,0 +1,1096 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>awesome-stack — Docker stacks for homelabs that deserve better</title>
+    <meta
+      name="description"
+      content="A curated catalog of production-ready Docker stacks for DevOps, DevSecOps and SRE teams. One Makefile deploys the same stacks on Docker Swarm, Kiri and Podman."
+    />
+    <meta
+      name="keywords"
+      content="docker swarm, docker stack, kiri, podman, homelab, devops, devsecops, sre, traefik, vault, grafana"
+    />
+    <meta name="theme-color" content="#0b1416" />
+    <link rel="canonical" href="https://devsecopson.github.io/awesome-stack/" />
+
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/app.css" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="awesome-stack" />
+    <meta property="og:title" content="awesome-stack — Docker stacks that run on Swarm, Kiri and Podman" />
+    <meta
+      property="og:description"
+      content="50+ curated Docker stacks with one Makefile, Traefik labels, Swarm-native secrets and CI that validates every compose file."
+    />
+    <meta property="og:url" content="https://devsecopson.github.io/awesome-stack/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="awesome-stack — Docker stacks for homelabs that deserve better" />
+    <meta
+      name="twitter:description"
+      content="50+ curated Docker stacks for DevOps and DevSecOps. One Makefile, three container engines, CI that renders every stack."
+    />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "awesome-stack",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Linux, macOS",
+        "description": "A curated catalog of production-ready Docker stacks for DevOps, DevSecOps and SRE teams, deployable with one Makefile on Docker Swarm, Kiri and Podman.",
+        "url": "https://devsecopson.github.io/awesome-stack/",
+        "codeRepository": "https://github.com/DevSecOpsOn/awesome-stack",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+  </head>
+
+  <body class="bg-background-dark text-slate-100 antialiased selection:bg-primary/20 selection:text-primary">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <!-- Inline icon sprite: no icon font, no extra request. -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="hidden" aria-hidden="true">
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></symbol>
+      <symbol id="i-arrow-outward" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9" /></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h8" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5" /></symbol>
+      <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8" /></symbol>
+      <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.5" /><circle cx="18" cy="5" r="2.5" /><path d="M9 16h3a3 3 0 0 0 3-3V8" /></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 7.7 8 9 4.6-1.3 8-4 8-9V6l-8-3Z" /><path d="m9 12 2 2 4-4" /></symbol>
+      <symbol id="i-hub" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5" /><path d="M12 2v6M12 16v6M2 12h6M16 12h6M5 5l4 4M15 15l4 4M19 5l-4 4M9 15l-4 4" /></symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4" /></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.2-6-2.6m12 5.1v-3.4c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.7 4.7 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6.2 0C6.6 2.4 5.6 2.7 5.6 2.7a4.3 4.3 0 0 0-.1 3.2A4.7 4.7 0 0 0 4.2 9c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" /></symbol>
+      <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="3" /><path d="M5 5.5v13c0 1.7 3.1 3 7 3s7-1.3 7-3v-13M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" /></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" /><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5" /></symbol>
+      <symbol id="i-package" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" /><path d="m4 7.5 8 4.5 8-4.5M12 12v9" /></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></symbol>
+    </svg>
+
+    <!-- 1. Sticky navigation -->
+    <header class="sticky top-0 z-50 border-b border-white/10 bg-background-dark/90 backdrop-blur-md">
+      <div class="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-6 py-4">
+        <a class="group flex items-center gap-3" href="#top" aria-label="awesome-stack home">
+          <svg
+            class="h-7 w-7 text-primary transition-transform duration-200 group-hover:scale-105"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 2 2 7l10 5 10-5-10-5Z" />
+            <path d="m2 12 10 5 10-5" />
+            <path d="m2 17 10 5 10-5" />
+          </svg>
+          <span class="font-display text-xl font-bold tracking-tight text-white">awesome-stack</span>
+        </a>
+
+        <nav class="hidden items-center gap-8 text-sm font-medium md:flex" aria-label="Primary">
+          <a class="text-slate-300 transition-colors hover:text-white" href="#catalog">Catalog</a>
+          <a class="text-slate-300 transition-colors hover:text-white" href="#engines">Engines</a>
+          <a class="text-slate-300 transition-colors hover:text-white" href="#ci">CI</a>
+          <a
+            class="text-slate-300 transition-colors hover:text-white"
+            href="https://github.com/DevSecOpsOn/awesome-stack/tree/main/docs"
+            rel="noopener noreferrer"
+            target="_blank"
+            >Docs</a
+          >
+          <a
+            class="text-slate-300 transition-colors hover:text-white"
+            href="https://github.com/DevSecOpsOn/awesome-stack"
+            rel="noopener noreferrer"
+            target="_blank"
+            >GitHub</a
+          >
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <a
+            class="hidden items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-background-dark transition-all hover:bg-primary/90 active:scale-95 sm:inline-flex"
+            href="#quickstart"
+          >
+            <span>Deploy now</span>
+          </a>
+
+          <details class="relative md:hidden">
+            <summary
+              class="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10"
+              aria-label="Open menu"
+            >
+              <svg class="icon h-5 w-5" aria-hidden="true"><use href="#i-menu" /></svg>
+            </summary>
+            <nav
+              class="absolute right-0 mt-2 w-52 rounded-xl border border-white/10 bg-surface p-2 text-sm shadow-2xl shadow-black/50"
+              aria-label="Mobile"
+            >
+              <a class="block rounded-lg px-3 py-2 text-slate-300 hover:bg-white/5 hover:text-white" href="#catalog">Catalog</a>
+              <a class="block rounded-lg px-3 py-2 text-slate-300 hover:bg-white/5 hover:text-white" href="#engines">Engines</a>
+              <a class="block rounded-lg px-3 py-2 text-slate-300 hover:bg-white/5 hover:text-white" href="#ci">CI</a>
+              <a class="block rounded-lg px-3 py-2 text-slate-300 hover:bg-white/5 hover:text-white" href="#quickstart">Quick start</a>
+              <a
+                class="block rounded-lg px-3 py-2 text-slate-300 hover:bg-white/5 hover:text-white"
+                href="https://github.com/DevSecOpsOn/awesome-stack"
+                rel="noopener noreferrer"
+                target="_blank"
+                >GitHub</a
+              >
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- 2. Hero -->
+      <section id="top" class="relative overflow-hidden border-b border-white/10 bg-grid-atlas">
+        <div class="pointer-events-none absolute inset-x-0 top-0 h-80 glow-primary"></div>
+        <div class="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rotate-12 rounded-xl border border-primary/10"></div>
+        <div class="pointer-events-none absolute right-16 top-32 h-64 w-64 -rotate-6 rounded-xl border border-white/5"></div>
+
+        <div class="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-6 py-20 lg:grid-cols-12 lg:gap-10 lg:py-28">
+          <div class="animate-fade-up space-y-7 lg:col-span-6">
+            <div
+              class="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-xs tracking-wider text-primary"
+            >
+              <span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
+              <span>50+ CURATED STACKS · ONE MAKEFILE</span>
+            </div>
+
+            <h1 class="text-balance font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-white sm:text-5xl lg:text-[3.5rem]">
+              Ship your homelab<br />
+              like a platform<br />
+              team.
+            </h1>
+
+            <p class="max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+              Production-ready Docker stacks for the tools you already run. The same Makefile deploys them on Docker
+              Swarm, Kiri and Podman — with Traefik routing, health checks and secrets that do not leak into
+              <code class="font-mono text-sm text-slate-200">docker inspect</code>.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-4 pt-1">
+              <a
+                class="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-background-dark transition-all hover:bg-primary/90 active:scale-95"
+                href="#catalog"
+              >
+                <span>Browse the catalog</span>
+                <svg class="icon h-4 w-4" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+              </a>
+              <a
+                class="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-5 py-3 text-sm font-medium text-white transition-all hover:border-white/25 hover:bg-white/10"
+                href="https://github.com/DevSecOpsOn/awesome-stack#readme"
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                <svg class="icon h-4 w-4" aria-hidden="true"><use href="#i-book" /></svg>
+                <span>Read the docs</span>
+              </a>
+            </div>
+
+            <dl class="flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/10 pt-5 font-mono text-sm text-slate-300">
+              <div class="flex items-center gap-2">
+                <dt class="sr-only">Number of stacks</dt>
+                <dd class="text-primary font-semibold">50+</dd>
+                <span aria-hidden="true">stacks</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <dt class="sr-only">Container engines</dt>
+                <dd class="text-primary font-semibold">3</dd>
+                <span aria-hidden="true">engines</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <dt class="sr-only">Makefiles</dt>
+                <dd class="text-primary font-semibold">1</dd>
+                <span aria-hidden="true">Makefile</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <dt class="sr-only">Custom CLIs</dt>
+                <dd class="text-primary font-semibold">0</dd>
+                <span aria-hidden="true">custom CLIs</span>
+              </div>
+            </dl>
+          </div>
+
+          <div class="lg:col-span-6">
+            <div class="relative transition-transform duration-300 lg:rotate-1 lg:hover:rotate-0">
+              <div class="overflow-hidden rounded-xl border border-white/15 bg-surface shadow-2xl shadow-black/60">
+                <div class="flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-3">
+                  <div class="flex items-center gap-2">
+                    <span class="h-2.5 w-2.5 rounded-full bg-white/20"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-white/20"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-white/20"></span>
+                    <span class="ml-2 font-mono text-xs text-slate-400">bash — awesome-stack</span>
+                  </div>
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-success"
+                  >
+                    <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-success"></span>
+                    validated
+                  </span>
+                </div>
+
+                <div class="space-y-2.5 overflow-x-auto p-5 font-mono text-xs leading-relaxed text-slate-300 sm:text-[13px]">
+                  <div><span class="text-primary">$</span> git clone https://github.com/DevSecOpsOn/awesome-stack.git</div>
+                  <div class="text-slate-500">Cloning into 'awesome-stack'... done.</div>
+                  <div><span class="text-primary">$</span> make engines</div>
+                  <div class="text-slate-400">
+                    engine&nbsp;&nbsp;&nbsp;&nbsp;: docker (swarm)<br />
+                    network&nbsp;&nbsp;&nbsp;: overlay<br />
+                    secrets&nbsp;&nbsp;&nbsp;: swarm-native
+                  </div>
+                  <div><span class="text-primary">$</span> make devsecops</div>
+                  <div class="space-y-0.5 text-slate-400">
+                    <div>Deploying traefik &nbsp;... <span class="text-success">done</span></div>
+                    <div>Deploying vault &nbsp;&nbsp;&nbsp;... <span class="text-success">done</span></div>
+                    <div>Deploying gitea &nbsp;&nbsp;&nbsp;... <span class="text-success">done</span></div>
+                    <div>Deploying grafana &nbsp;... <span class="text-success">done</span></div>
+                  </div>
+                  <div class="pt-1 text-slate-300">
+                    <span class="text-success">✓</span> stack 'devsecops' healthy at
+                    <span class="underline decoration-primary/50 underline-offset-2">https://traefik.local</span>
+                    <span class="ml-0.5 inline-block h-3.5 w-1.5 animate-blink bg-primary align-[-1px]"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-400">
+                <a
+                  href="https://github.com/DevSecOpsOn/awesome-stack/actions/workflows/ci.yml"
+                  rel="noopener noreferrer"
+                  target="_blank"
+                  class="inline-flex items-center gap-1.5 rounded border border-white/10 bg-white/5 px-2 py-1 transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  <img
+                    src="https://github.com/DevSecOpsOn/awesome-stack/actions/workflows/ci.yml/badge.svg"
+                    alt=""
+                    height="14"
+                    loading="lazy"
+                  />
+                  CI
+                </a>
+                <span class="rounded border border-white/10 bg-white/5 px-2 py-1">docker compose config</span>
+                <span class="rounded border border-white/10 bg-white/5 px-2 py-1">docker stack config</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Tool strip -->
+      <section class="border-b border-white/10 bg-white/[0.02]" aria-label="Included tools">
+        <div class="mx-auto max-w-7xl px-6 py-8">
+          <p class="mb-6 text-center font-mono text-xs uppercase tracking-widest text-slate-400">
+            Runs the tools you already trust
+          </p>
+          <div class="edge-fade flex flex-wrap items-center justify-center gap-x-10 gap-y-4 font-display text-sm font-semibold tracking-tight text-slate-400 sm:text-base">
+            <span class="transition-colors hover:text-white">Traefik</span>
+            <span class="transition-colors hover:text-white">Grafana</span>
+            <span class="transition-colors hover:text-white">Vault</span>
+            <span class="transition-colors hover:text-white">Keycloak</span>
+            <span class="transition-colors hover:text-white">Gitea</span>
+            <span class="transition-colors hover:text-white">n8n</span>
+            <span class="transition-colors hover:text-white">Prometheus</span>
+            <span class="transition-colors hover:text-white">Portainer</span>
+            <span class="transition-colors hover:text-white">Dozzle</span>
+            <span class="transition-colors hover:text-white">MinIO</span>
+            <span class="transition-colors hover:text-white">Drone</span>
+            <span class="transition-colors hover:text-white">Consul</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Feature bento -->
+      <section class="mx-auto max-w-7xl px-6 py-20 lg:py-24" aria-labelledby="architecture-heading">
+        <div class="mb-12 max-w-2xl">
+          <p class="mb-2 font-mono text-xs uppercase tracking-widest text-primary">Architecture</p>
+          <h2 id="architecture-heading" class="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            Engineered for repeatability
+          </h2>
+          <p class="mt-4 text-sm leading-relaxed text-slate-400 sm:text-base">
+            No wrapper scripts, no per-engine forks and no hidden state. Each stack is a plain compose file plus a
+            Makefile target that knows which command your runtime actually supports.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-6">
+          <div
+            class="flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.02] p-6 transition-all hover:-translate-y-0.5 hover:border-primary/40 md:col-span-3"
+          >
+            <div>
+              <div class="mb-4 flex items-center justify-between">
+                <svg class="icon h-5 w-5 text-primary" aria-hidden="true"><use href="#i-terminal" /></svg>
+                <span class="font-mono text-xs text-slate-500">01</span>
+              </div>
+              <h3 class="mb-2 font-display text-lg font-bold text-white">One Makefile, three engines</h3>
+              <p class="mb-6 text-sm leading-relaxed text-slate-400">
+                Engine detection reads the active Docker context. Swarm gets
+                <code class="font-mono text-xs text-slate-200">stack deploy</code>; Kiri and Podman get
+                <code class="font-mono text-xs text-slate-200">compose up</code> with bridge networks.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <span class="rounded border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-xs text-slate-200">Docker Swarm</span>
+              <span class="rounded border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-xs text-slate-200">Kiri</span>
+              <span class="rounded border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-xs text-slate-200">Podman</span>
+            </div>
+          </div>
+
+          <div
+            class="flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.02] p-6 transition-all hover:-translate-y-0.5 hover:border-primary/40 md:col-span-3"
+          >
+            <div>
+              <div class="mb-4 flex items-center justify-between">
+                <svg class="icon h-5 w-5 text-primary" aria-hidden="true"><use href="#i-route" /></svg>
+                <span class="font-mono text-xs text-slate-500">02</span>
+              </div>
+              <h3 class="mb-2 font-display text-lg font-bold text-white">Traefik labels that follow you</h3>
+              <p class="mb-4 text-sm leading-relaxed text-slate-400">
+                Host rules, TLS and middleware are declared once per stack, then mirrored onto a no-op
+                <code class="font-mono text-xs text-slate-200">deploy.labels</code> block so Swarm and Compose agree.
+              </p>
+            </div>
+            <pre class="overflow-x-auto rounded-lg border border-white/10 bg-background-dark p-3 font-mono text-xs text-slate-300"><code>labels:
+  - "traefik.enable=true"
+  - "traefik.http.routers.grafana.rule=Host(`grafana.local`)"
+  - "traefik.http.routers.grafana.tls=true"</code></pre>
+          </div>
+
+          <div
+            class="rounded-xl border border-white/10 bg-white/[0.02] p-6 transition-all hover:-translate-y-0.5 hover:border-primary/40 md:col-span-2"
+          >
+            <div class="mb-4 flex items-center justify-between">
+              <svg class="icon h-5 w-5 text-primary" aria-hidden="true"><use href="#i-lock" /></svg>
+              <span class="font-mono text-xs text-slate-500">03</span>
+            </div>
+            <h3 class="mb-2 font-display text-lg font-bold text-white">Secrets without plaintext env</h3>
+            <p class="text-sm leading-relaxed text-slate-400">
+              Swarm mounts credentials at <code class="font-mono text-xs text-slate-200">/run/secrets/*</code>. Kiri and
+              Podman fall back to a mode-600 <code class="font-mono text-xs text-slate-200">.env.stack</code> file
+              generated by <code class="font-mono text-xs text-slate-200">make secrets</code>.
+            </p>
+          </div>
+
+          <div
+            class="rounded-xl border border-white/10 bg-white/[0.02] p-6 transition-all hover:-translate-y-0.5 hover:border-primary/40 md:col-span-2"
+          >
+            <div class="mb-4 flex items-center justify-between">
+              <svg class="icon h-5 w-5 text-primary" aria-hidden="true"><use href="#i-shield" /></svg>
+              <span class="font-mono text-xs text-slate-500">04</span>
+            </div>
+            <h3 class="mb-2 font-display text-lg font-bold text-white">DevSecOps by default</h3>
+            <ul class="space-y-1.5 font-mono text-xs text-slate-400">
+              <li class="flex items-center gap-2"><span class="text-primary">✓</span> Non-root containers</li>
+              <li class="flex items-center gap-2"><span class="text-primary">✓</span> Internal-only networks</li>
+              <li class="flex items-center gap-2"><span class="text-primary">✓</span> Scanned base images</li>
+            </ul>
+          </div>
+
+          <div
+            class="rounded-xl border border-white/10 bg-white/[0.02] p-6 transition-all hover:-translate-y-0.5 hover:border-primary/40 md:col-span-2"
+          >
+            <div class="mb-4 flex items-center justify-between">
+              <svg class="icon h-5 w-5 text-primary" aria-hidden="true"><use href="#i-hub" /></svg>
+              <span class="font-mono text-xs text-slate-500">05</span>
+            </div>
+            <h3 class="mb-2 font-display text-lg font-bold text-white">Single-node is a first-class target</h3>
+            <p class="text-sm leading-relaxed text-slate-400">
+              Overlay networks become bridge networks, replicated services become compose services, and nothing needs a
+              Swarm manager to start.
+            </p>
+          </div>
+
+          <div
+            class="flex flex-col justify-between gap-6 rounded-xl border border-white/10 bg-white/[0.02] p-6 transition-all hover:-translate-y-0.5 hover:border-primary/40 md:col-span-6 md:flex-row md:items-center"
+          >
+            <div class="max-w-2xl">
+              <div class="mb-2 flex items-center gap-2">
+                <svg class="icon h-5 w-5 text-primary" aria-hidden="true"><use href="#i-activity" /></svg>
+                <h3 class="font-display text-lg font-bold text-white">Boring where it matters</h3>
+              </div>
+              <p class="text-sm leading-relaxed text-slate-400">
+                Every stack ships with explicit <code class="font-mono text-xs text-slate-200">healthcheck</code>
+                probes, bounded <code class="font-mono text-xs text-slate-200">resources.limits</code> and deterministic
+                <code class="font-mono text-xs text-slate-200">restart_policy</code> rules. The CI job renders each file
+                with both engines before a change can merge.
+              </p>
+            </div>
+            <div class="flex shrink-0 flex-wrap gap-3 font-mono text-xs text-slate-300">
+              <span class="rounded border border-white/10 bg-background-dark px-3 py-1.5">healthcheck: 30s</span>
+              <span class="rounded border border-white/10 bg-background-dark px-3 py-1.5">limits: cpus/mem</span>
+              <span class="rounded border border-white/10 bg-background-dark px-3 py-1.5">on-failure</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Catalog -->
+      <section id="catalog" class="border-t border-white/10 bg-white/[0.015]">
+        <div class="mx-auto max-w-7xl px-6 py-20 lg:py-24">
+          <div class="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div>
+              <p class="mb-2 font-mono text-xs uppercase tracking-widest text-primary">Curated Stacks</p>
+              <h2 class="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">The catalog</h2>
+              <p class="mt-3 max-w-xl text-sm text-slate-400">
+                Pick a stack, open its directory, read one compose file. No chart, no operator and no generated
+                manifests to reverse-engineer.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 border-b border-white/10 pb-2 text-sm" id="catalog-tabs" role="group" aria-label="Filter stacks by category">
+              <button class="catalog-tab border-b-2 border-primary px-3 py-1.5 font-medium text-primary" data-filter="All" aria-pressed="true" type="button">All</button>
+              <button class="catalog-tab border-b-2 border-transparent px-3 py-1.5 font-medium text-slate-400 transition-colors hover:text-white" data-filter="Observability" aria-pressed="false" type="button">Observability</button>
+              <button class="catalog-tab border-b-2 border-transparent px-3 py-1.5 font-medium text-slate-400 transition-colors hover:text-white" data-filter="CI/CD" aria-pressed="false" type="button">CI/CD</button>
+              <button class="catalog-tab border-b-2 border-transparent px-3 py-1.5 font-medium text-slate-400 transition-colors hover:text-white" data-filter="Security" aria-pressed="false" type="button">Security</button>
+              <button class="catalog-tab border-b-2 border-transparent px-3 py-1.5 font-medium text-slate-400 transition-colors hover:text-white" data-filter="Data" aria-pressed="false" type="button">Data</button>
+              <button class="catalog-tab border-b-2 border-transparent px-3 py-1.5 font-medium text-slate-400 transition-colors hover:text-white" data-filter="Platform" aria-pressed="false" type="button">Platform</button>
+              <button class="catalog-tab border-b-2 border-transparent px-3 py-1.5 font-medium text-slate-400 transition-colors hover:text-white" data-filter="Networking" aria-pressed="false" type="button">Networking</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" id="catalog-grid">
+            <article class="stack-card group flex flex-col justify-between rounded-xl border border-white/10 bg-background-dark p-6 transition-all hover:border-primary/40" data-category="Networking">
+              <div>
+                <div class="mb-3 flex items-center justify-between gap-2">
+                  <h3 class="font-display text-lg font-bold text-white">Traefik</h3>
+                  <span class="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[11px] text-slate-300">Networking</span>
+                </div>
+                <p class="mb-5 text-sm leading-relaxed text-slate-400">
+                  Edge reverse proxy with automatic TLS, Docker provider discovery and dashboard routing.
+                </p>
+              </div>
+              <div class="flex items-center justify-between border-t border-white/10 pt-4">
+                <div class="flex gap-1.5 font-mono text-[11px] text-slate-400">
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Swarm</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Kiri</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Podman</span>
+                </div>
+                <a class="inline-flex items-center gap-1 font-mono text-xs text-primary transition-transform group-hover:translate-x-1" href="https://github.com/DevSecOpsOn/awesome-stack/tree/main/traefik" rel="noopener noreferrer" target="_blank">
+                  <span>inspect</span>
+                  <svg class="icon h-3.5 w-3.5" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="stack-card group flex flex-col justify-between rounded-xl border border-white/10 bg-background-dark p-6 transition-all hover:border-primary/40" data-category="Observability">
+              <div>
+                <div class="mb-3 flex items-center justify-between gap-2">
+                  <h3 class="font-display text-lg font-bold text-white">Grafana + Prometheus</h3>
+                  <span class="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[11px] text-slate-300">Observability</span>
+                </div>
+                <p class="mb-5 text-sm leading-relaxed text-slate-400">
+                  Pre-wired metrics scraping, node exporter and provisioned dashboards for the cluster you just built.
+                </p>
+              </div>
+              <div class="flex items-center justify-between border-t border-white/10 pt-4">
+                <div class="flex gap-1.5 font-mono text-[11px] text-slate-400">
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Swarm</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Kiri</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Podman</span>
+                </div>
+                <a class="inline-flex items-center gap-1 font-mono text-xs text-primary transition-transform group-hover:translate-x-1" href="https://github.com/DevSecOpsOn/awesome-stack/tree/main/prometheus" rel="noopener noreferrer" target="_blank">
+                  <span>inspect</span>
+                  <svg class="icon h-3.5 w-3.5" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="stack-card group flex flex-col justify-between rounded-xl border border-white/10 bg-background-dark p-6 transition-all hover:border-primary/40" data-category="Security">
+              <div>
+                <div class="mb-3 flex items-center justify-between gap-2">
+                  <h3 class="font-display text-lg font-bold text-white">Vault + Consul</h3>
+                  <span class="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[11px] text-slate-300">Security</span>
+                </div>
+                <p class="mb-5 text-sm leading-relaxed text-slate-400">
+                  Secrets management and dynamic PKI backed by a persistent Consul storage cluster.
+                </p>
+              </div>
+              <div class="flex items-center justify-between border-t border-white/10 pt-4">
+                <div class="flex gap-1.5 font-mono text-[11px] text-slate-400">
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Swarm</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Kiri</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Podman</span>
+                </div>
+                <a class="inline-flex items-center gap-1 font-mono text-xs text-primary transition-transform group-hover:translate-x-1" href="https://github.com/DevSecOpsOn/awesome-stack/tree/main/vault" rel="noopener noreferrer" target="_blank">
+                  <span>inspect</span>
+                  <svg class="icon h-3.5 w-3.5" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="stack-card group flex flex-col justify-between rounded-xl border border-white/10 bg-background-dark p-6 transition-all hover:border-primary/40" data-category="Security">
+              <div>
+                <div class="mb-3 flex items-center justify-between gap-2">
+                  <h3 class="font-display text-lg font-bold text-white">Keycloak</h3>
+                  <span class="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[11px] text-slate-300">Security</span>
+                </div>
+                <p class="mb-5 text-sm leading-relaxed text-slate-400">
+                  Centralized OIDC and SAML identity provider with PostgreSQL persistence.
+                </p>
+              </div>
+              <div class="flex items-center justify-between border-t border-white/10 pt-4">
+                <div class="flex gap-1.5 font-mono text-[11px] text-slate-400">
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Swarm</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Kiri</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Podman</span>
+                </div>
+                <a class="inline-flex items-center gap-1 font-mono text-xs text-primary transition-transform group-hover:translate-x-1" href="https://github.com/DevSecOpsOn/awesome-stack/tree/main/keycloak" rel="noopener noreferrer" target="_blank">
+                  <span>inspect</span>
+                  <svg class="icon h-3.5 w-3.5" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="stack-card group flex flex-col justify-between rounded-xl border border-white/10 bg-background-dark p-6 transition-all hover:border-primary/40" data-category="CI/CD">
+              <div>
+                <div class="mb-3 flex items-center justify-between gap-2">
+                  <h3 class="font-display text-lg font-bold text-white">Gitea</h3>
+                  <span class="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[11px] text-slate-300">CI/CD</span>
+                </div>
+                <p class="mb-5 text-sm leading-relaxed text-slate-400">
+                  Lightweight self-hosted Git service with a built-in container registry and SSH passthrough.
+                </p>
+              </div>
+              <div class="flex items-center justify-between border-t border-white/10 pt-4">
+                <div class="flex gap-1.5 font-mono text-[11px] text-slate-400">
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Swarm</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Kiri</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Podman</span>
+                </div>
+                <a class="inline-flex items-center gap-1 font-mono text-xs text-primary transition-transform group-hover:translate-x-1" href="https://github.com/DevSecOpsOn/awesome-stack/tree/main/gitea" rel="noopener noreferrer" target="_blank">
+                  <span>inspect</span>
+                  <svg class="icon h-3.5 w-3.5" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="stack-card group flex flex-col justify-between rounded-xl border border-white/10 bg-background-dark p-6 transition-all hover:border-primary/40" data-category="CI/CD">
+              <div>
+                <div class="mb-3 flex items-center justify-between gap-2">
+                  <h3 class="font-display text-lg font-bold text-white">Drone CI</h3>
+                  <span class="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[11px] text-slate-300">CI/CD</span>
+                </div>
+                <p class="mb-5 text-sm leading-relaxed text-slate-400">
+                  Container-native CI runner paired with Gitea or GitHub webhooks and a Postgres backing store.
+                </p>
+              </div>
+              <div class="flex items-center justify-between border-t border-white/10 pt-4">
+                <div class="flex gap-1.5 font-mono text-[11px] text-slate-400">
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Swarm</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Kiri</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Podman</span>
+                </div>
+                <a class="inline-flex items-center gap-1 font-mono text-xs text-primary transition-transform group-hover:translate-x-1" href="https://github.com/DevSecOpsOn/awesome-stack/tree/main/droneci" rel="noopener noreferrer" target="_blank">
+                  <span>inspect</span>
+                  <svg class="icon h-3.5 w-3.5" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="stack-card group flex flex-col justify-between rounded-xl border border-white/10 bg-background-dark p-6 transition-all hover:border-primary/40" data-category="Platform">
+              <div>
+                <div class="mb-3 flex items-center justify-between gap-2">
+                  <h3 class="font-display text-lg font-bold text-white">n8n</h3>
+                  <span class="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[11px] text-slate-300">Platform</span>
+                </div>
+                <p class="mb-5 text-sm leading-relaxed text-slate-400">
+                  Workflow automation engine with queue mode support and encrypted credential storage.
+                </p>
+              </div>
+              <div class="flex items-center justify-between border-t border-white/10 pt-4">
+                <div class="flex gap-1.5 font-mono text-[11px] text-slate-400">
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Swarm</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Kiri</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Podman</span>
+                </div>
+                <a class="inline-flex items-center gap-1 font-mono text-xs text-primary transition-transform group-hover:translate-x-1" href="https://github.com/DevSecOpsOn/awesome-stack/tree/main/n8n" rel="noopener noreferrer" target="_blank">
+                  <span>inspect</span>
+                  <svg class="icon h-3.5 w-3.5" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="stack-card group flex flex-col justify-between rounded-xl border border-white/10 bg-background-dark p-6 transition-all hover:border-primary/40" data-category="Platform">
+              <div>
+                <div class="mb-3 flex items-center justify-between gap-2">
+                  <h3 class="font-display text-lg font-bold text-white">Portainer</h3>
+                  <span class="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[11px] text-slate-300">Platform</span>
+                </div>
+                <p class="mb-5 text-sm leading-relaxed text-slate-400">
+                  Cluster management UI for inspecting Swarm services, volumes and node health.
+                </p>
+              </div>
+              <div class="flex items-center justify-between border-t border-white/10 pt-4">
+                <div class="flex gap-1.5 font-mono text-[11px] text-slate-400">
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Swarm</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Kiri</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Podman</span>
+                </div>
+                <a class="inline-flex items-center gap-1 font-mono text-xs text-primary transition-transform group-hover:translate-x-1" href="https://github.com/DevSecOpsOn/awesome-stack/tree/main/portainer" rel="noopener noreferrer" target="_blank">
+                  <span>inspect</span>
+                  <svg class="icon h-3.5 w-3.5" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="stack-card group flex flex-col justify-between rounded-xl border border-white/10 bg-background-dark p-6 transition-all hover:border-primary/40" data-category="Data">
+              <div>
+                <div class="mb-3 flex items-center justify-between gap-2">
+                  <h3 class="font-display text-lg font-bold text-white">MinIO</h3>
+                  <span class="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[11px] text-slate-300">Data</span>
+                </div>
+                <p class="mb-5 text-sm leading-relaxed text-slate-400">
+                  S3-compatible object storage for backups, Terraform state and artifact registries.
+                </p>
+              </div>
+              <div class="flex items-center justify-between border-t border-white/10 pt-4">
+                <div class="flex gap-1.5 font-mono text-[11px] text-slate-400">
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Swarm</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Kiri</span>
+                  <span class="rounded bg-white/5 px-1.5 py-0.5">Podman</span>
+                </div>
+                <a class="inline-flex items-center gap-1 font-mono text-xs text-primary transition-transform group-hover:translate-x-1" href="https://github.com/DevSecOpsOn/awesome-stack/tree/main/minio" rel="noopener noreferrer" target="_blank">
+                  <span>inspect</span>
+                  <svg class="icon h-3.5 w-3.5" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+                </a>
+              </div>
+            </article>
+          </div>
+
+          <div class="mt-10 text-center">
+            <a class="inline-flex items-center gap-2 font-mono text-sm text-primary hover:underline" href="https://github.com/DevSecOpsOn/awesome-stack" rel="noopener noreferrer" target="_blank">
+              <span>View all stacks on GitHub</span>
+              <svg class="icon h-4 w-4" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Engines -->
+      <section id="engines" class="border-t border-white/10">
+        <div class="mx-auto max-w-7xl px-6 py-20 lg:py-24">
+          <div class="mb-12 max-w-2xl">
+            <p class="mb-2 font-mono text-xs uppercase tracking-widest text-primary">Runtime Portability</p>
+            <h2 class="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              Three engines, identical targets
+            </h2>
+            <p class="mt-4 text-sm leading-relaxed text-slate-400 sm:text-base">
+              Point the Makefile at whatever is running. The deploy path changes; the stack definitions, hostnames and
+              health checks do not.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div class="flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.02] p-6">
+              <div>
+                <div class="mb-2 flex items-center gap-2">
+                  <h3 class="font-display text-xl font-bold text-white">Docker Swarm</h3>
+                  <span class="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-primary">multi-node</span>
+                </div>
+                <p class="mb-5 text-sm text-slate-400">Multi-node orchestration with native secrets and rolling updates.</p>
+                <ul class="mb-6 space-y-2 font-mono text-xs text-slate-300">
+                  <li class="flex items-center gap-2"><span class="text-primary">•</span> stack deploy + overlay</li>
+                  <li class="flex items-center gap-2"><span class="text-primary">•</span> /run/secrets/* mounts</li>
+                  <li class="flex items-center gap-2"><span class="text-primary">•</span> replicated placement</li>
+                </ul>
+              </div>
+              <div class="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-background-dark px-3 py-2.5 font-mono text-xs text-slate-200">
+                <code class="truncate">make devsecops</code>
+                <button class="copy-btn shrink-0 text-slate-400 transition-colors hover:text-primary" data-copy="make devsecops" title="Copy command" aria-label="Copy make devsecops" type="button">
+                  <svg class="icon h-4 w-4" aria-hidden="true"><use href="#i-copy" /></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col justify-between rounded-xl border border-accent/20 bg-white/[0.02] p-6">
+              <div>
+                <div class="mb-2 flex items-center gap-2">
+                  <h3 class="font-display text-xl font-bold text-white">Kiri</h3>
+                  <span class="rounded border border-accent/30 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-accent">lightweight</span>
+                </div>
+                <p class="mb-5 text-sm text-slate-400">Fast local compose runtime tailored for single-node homelabs.</p>
+                <ul class="mb-6 space-y-2 font-mono text-xs text-slate-300">
+                  <li class="flex items-center gap-2"><span class="text-accent">•</span> compose + bridge</li>
+                  <li class="flex items-center gap-2"><span class="text-accent">•</span> zero Swarm init overhead</li>
+                  <li class="flex items-center gap-2"><span class="text-accent">•</span> shared local bridge</li>
+                </ul>
+              </div>
+              <div class="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-background-dark px-3 py-2.5 font-mono text-xs text-slate-200">
+                <code class="truncate">make ENGINE=kiri devsecops</code>
+                <button class="copy-btn shrink-0 text-slate-400 transition-colors hover:text-primary" data-copy="make ENGINE=kiri devsecops" title="Copy command" aria-label="Copy make ENGINE=kiri devsecops" type="button">
+                  <svg class="icon h-4 w-4" aria-hidden="true"><use href="#i-copy" /></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.02] p-6">
+              <div>
+                <div class="mb-2 flex items-center gap-2">
+                  <h3 class="font-display text-xl font-bold text-white">Podman</h3>
+                  <span class="rounded border border-success/30 bg-success/10 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-success">daemonless</span>
+                </div>
+                <p class="mb-5 text-sm text-slate-400">Rootless-capable containers through podman compose.</p>
+                <ul class="mb-6 space-y-2 font-mono text-xs text-slate-300">
+                  <li class="flex items-center gap-2"><span class="text-success">•</span> compose + bridge</li>
+                  <li class="flex items-center gap-2"><span class="text-success">•</span> rootless socket support</li>
+                  <li class="flex items-center gap-2"><span class="text-success">•</span> systemd-friendly units</li>
+                </ul>
+              </div>
+              <div class="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-background-dark px-3 py-2.5 font-mono text-xs text-slate-200">
+                <code class="truncate">make ENGINE=podman devsecops</code>
+                <button class="copy-btn shrink-0 text-slate-400 transition-colors hover:text-primary" data-copy="make ENGINE=podman devsecops" title="Copy command" aria-label="Copy make ENGINE=podman devsecops" type="button">
+                  <svg class="icon h-4 w-4" aria-hidden="true"><use href="#i-copy" /></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <p class="mt-6 font-mono text-xs text-slate-400">
+            The Makefile auto-detects the active runtime. Override it with
+            <code class="text-primary">ENGINE=docker|kiri|podman</code> at any time.
+          </p>
+        </div>
+      </section>
+
+      <!-- 7. CI -->
+      <section id="ci" class="border-t border-white/10 bg-white/[0.015]">
+        <div class="mx-auto grid max-w-7xl grid-cols-1 items-start gap-12 px-6 py-20 lg:grid-cols-12 lg:py-24">
+          <div class="lg:col-span-5">
+            <p class="mb-2 font-mono text-xs uppercase tracking-widest text-primary">Quality gate</p>
+            <h2 class="mb-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              Merged means rendered
+            </h2>
+            <p class="text-sm leading-relaxed text-slate-400">
+              Every pull request has to pass the same checks a production platform team would run. If a compose file no
+              longer renders on either engine, the merge button stays closed.
+            </p>
+            <div class="mt-6 flex flex-wrap gap-2 font-mono text-[11px] text-slate-300">
+              <span class="rounded border border-white/10 bg-background-dark px-2 py-1">yamllint</span>
+              <span class="rounded border border-white/10 bg-background-dark px-2 py-1">compose config</span>
+              <span class="rounded border border-white/10 bg-background-dark px-2 py-1">stack config</span>
+              <span class="rounded border border-white/10 bg-background-dark px-2 py-1">gitleaks</span>
+              <span class="rounded border border-white/10 bg-background-dark px-2 py-1">Trivy</span>
+              <span class="rounded border border-white/10 bg-background-dark px-2 py-1">CodeQL SARIF</span>
+            </div>
+            <a
+              class="mt-6 inline-flex items-center gap-2 font-mono text-sm text-primary hover:underline"
+              href="https://github.com/DevSecOpsOn/awesome-stack/blob/main/.github/workflows/ci.yml"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <span>Read the workflow</span>
+              <svg class="icon h-4 w-4" aria-hidden="true"><use href="#i-arrow-outward" /></svg>
+            </a>
+          </div>
+
+          <div class="lg:col-span-7">
+            <div class="overflow-hidden rounded-xl border border-white/10 bg-background-dark">
+              <div class="flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
+                <span class="font-mono text-xs text-slate-400">.github/workflows/ci.yml</span>
+                <span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-success">
+                  <span class="h-1.5 w-1.5 rounded-full bg-success"></span> required
+                </span>
+              </div>
+              <ul class="divide-y divide-white/5">
+                <li class="flex items-start gap-3 px-4 py-3">
+                  <svg class="icon mt-0.5 h-4 w-4 text-success" aria-hidden="true"><use href="#i-check" /></svg>
+                  <div>
+                    <p class="text-sm font-medium text-white">YAML lint and duplicate-key detection</p>
+                    <p class="font-mono text-xs text-slate-500">scripts/lint-yaml.sh · 57 files</p>
+                  </div>
+                </li>
+                <li class="flex items-start gap-3 px-4 py-3">
+                  <svg class="icon mt-0.5 h-4 w-4 text-success" aria-hidden="true"><use href="#i-check" /></svg>
+                  <div>
+                    <p class="text-sm font-medium text-white">Render every stack on both engines</p>
+                    <p class="font-mono text-xs text-slate-500">docker compose config + docker stack config</p>
+                  </div>
+                </li>
+                <li class="flex items-start gap-3 px-4 py-3">
+                  <svg class="icon mt-0.5 h-4 w-4 text-success" aria-hidden="true"><use href="#i-check" /></svg>
+                  <div>
+                    <p class="text-sm font-medium text-white">Static analysis</p>
+                    <p class="font-mono text-xs text-slate-500">ShellCheck · Hadolint · actionlint</p>
+                  </div>
+                </li>
+                <li class="flex items-start gap-3 px-4 py-3">
+                  <svg class="icon mt-0.5 h-4 w-4 text-success" aria-hidden="true"><use href="#i-check" /></svg>
+                  <div>
+                    <p class="text-sm font-medium text-white">Secret and vulnerability scanning</p>
+                    <p class="font-mono text-xs text-slate-500">gitleaks · Trivy config + filesystem · SARIF upload</p>
+                  </div>
+                </li>
+                <li class="flex items-start gap-3 px-4 py-3">
+                  <svg class="icon mt-0.5 h-4 w-4 text-success" aria-hidden="true"><use href="#i-check" /></svg>
+                  <div>
+                    <p class="text-sm font-medium text-white">Weekly rescan of the default branch</p>
+                    <p class="font-mono text-xs text-slate-500">scheduled workflow · new advisories surface without a commit</p>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. Quick start -->
+      <section id="quickstart" class="border-t border-white/10">
+        <div class="mx-auto grid max-w-7xl grid-cols-1 items-start gap-12 px-6 py-20 lg:grid-cols-12 lg:py-24">
+          <div class="lg:col-span-5">
+            <p class="mb-2 font-mono text-xs uppercase tracking-widest text-primary">Quick Start</p>
+            <h2 class="mb-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              From clone to cluster in three commands
+            </h2>
+            <p class="text-sm leading-relaxed text-slate-400">
+              No custom CLI to install. You need <code class="font-mono text-xs text-slate-200">git</code>,
+              <code class="font-mono text-xs text-slate-200">make</code> and a container runtime.
+            </p>
+            <p class="mt-4 text-sm leading-relaxed text-slate-400">
+              <code class="font-mono text-xs text-slate-200">make setup</code> checks the engine, creates the shared
+              networks, initializes Swarm when available, provisions secrets and deploys the minimal stack.
+            </p>
+          </div>
+
+          <div class="space-y-5 lg:col-span-7">
+            <div class="flex gap-4">
+              <div class="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/10 font-mono text-xs font-semibold text-primary">1</div>
+              <div class="min-w-0 flex-1">
+                <p class="mb-2 text-sm font-medium text-white">Clone the repository</p>
+                <div class="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-background-dark px-4 py-3 font-mono text-xs text-slate-200 sm:text-sm">
+                  <code class="truncate">git clone https://github.com/DevSecOpsOn/awesome-stack.git</code>
+                  <button class="copy-btn shrink-0 text-slate-400 transition-colors hover:text-primary" data-copy="git clone https://github.com/DevSecOpsOn/awesome-stack.git" title="Copy" aria-label="Copy clone command" type="button">
+                    <svg class="icon h-4 w-4" aria-hidden="true"><use href="#i-copy" /></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex gap-4">
+              <div class="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/10 font-mono text-xs font-semibold text-primary">2</div>
+              <div class="min-w-0 flex-1">
+                <p class="mb-2 text-sm font-medium text-white">Initialize networks, secrets and base services</p>
+                <div class="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-background-dark px-4 py-3 font-mono text-xs text-slate-200 sm:text-sm">
+                  <code class="truncate">make setup</code>
+                  <button class="copy-btn shrink-0 text-slate-400 transition-colors hover:text-primary" data-copy="make setup" title="Copy" aria-label="Copy make setup" type="button">
+                    <svg class="icon h-4 w-4" aria-hidden="true"><use href="#i-copy" /></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex gap-4">
+              <div class="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/10 font-mono text-xs font-semibold text-primary">3</div>
+              <div class="min-w-0 flex-1">
+                <p class="mb-2 text-sm font-medium text-white">Deploy the full DevSecOps catalog</p>
+                <div class="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-background-dark px-4 py-3 font-mono text-xs text-slate-200 sm:text-sm">
+                  <code class="truncate">make devsecops</code>
+                  <button class="copy-btn shrink-0 text-slate-400 transition-colors hover:text-primary" data-copy="make devsecops" title="Copy" aria-label="Copy make devsecops" type="button">
+                    <svg class="icon h-4 w-4" aria-hidden="true"><use href="#i-copy" /></svg>
+                  </button>
+                </div>
+                <p class="mt-2 font-mono text-xs text-slate-500">
+                  On Kiri or Podman: <span class="text-slate-300">make ENGINE=kiri devsecops</span>
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-2 font-mono text-[11px] text-slate-400">
+              <span class="rounded border border-white/10 bg-white/5 px-2 py-1">make engines</span>
+              <span class="rounded border border-white/10 bg-white/5 px-2 py-1">make deploy STACKS="traefik dozzle"</span>
+              <span class="rounded border border-white/10 bg-white/5 px-2 py-1">make remove</span>
+              <span class="rounded border border-white/10 bg-white/5 px-2 py-1">make prune</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. Closing CTA -->
+      <section class="border-t border-white/10">
+        <div class="mx-auto max-w-7xl px-6 py-20">
+          <div class="flex flex-col items-center justify-between gap-10 rounded-xl border border-white/15 bg-white/[0.02] p-8 sm:p-12 md:flex-row">
+            <div class="max-w-xl space-y-4">
+              <h2 class="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                Fork it. Deploy it. Make it yours.
+              </h2>
+              <p class="text-sm leading-relaxed text-slate-300 sm:text-base">
+                Every stack is plain YAML and standard Makefile targets. Inspect the compose files, adjust resource
+                limits, drop what you do not need and ship to your own nodes.
+              </p>
+              <div class="flex flex-wrap items-center gap-4 pt-2">
+                <a
+                  class="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-background-dark transition-all hover:bg-primary/90 active:scale-95"
+                  href="https://github.com/DevSecOpsOn/awesome-stack"
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  <svg class="icon h-4 w-4" aria-hidden="true"><use href="#i-github" /></svg>
+                  <span>View on GitHub</span>
+                </a>
+                <a class="text-sm font-medium text-slate-300 transition-colors hover:text-white" href="#catalog">
+                  Browse the catalog →
+                </a>
+              </div>
+            </div>
+
+            <div aria-hidden="true" class="shrink-0">
+              <svg class="h-40 w-40 text-primary/80" viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="28" y="24" width="104" height="30" rx="4" class="fill-white/[0.02] stroke-white/25" />
+                <rect x="28" y="65" width="104" height="30" rx="4" class="fill-primary/10 stroke-primary/60" />
+                <rect x="28" y="106" width="104" height="30" rx="4" class="fill-white/[0.02] stroke-white/25" />
+                <circle cx="44" cy="39" r="3" class="fill-white/40 stroke-none" />
+                <circle cx="44" cy="80" r="3" class="fill-primary stroke-none" />
+                <circle cx="44" cy="121" r="3" class="fill-white/40 stroke-none" />
+                <line x1="60" x2="114" y1="39" y2="39" class="stroke-white/20" />
+                <line x1="60" x2="114" y1="80" y2="80" class="stroke-primary/50" />
+                <line x1="60" x2="114" y1="121" y2="121" class="stroke-white/20" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 10. Footer -->
+    <footer class="border-t border-white/10 bg-background-dark">
+      <div class="mx-auto w-full max-w-7xl px-6 py-12">
+        <div class="grid grid-cols-2 gap-8 border-b border-white/10 pb-10 md:grid-cols-4">
+          <div>
+            <h4 class="mb-4 font-display text-sm font-bold text-white">Product</h4>
+            <ul class="space-y-2.5 text-sm text-slate-400">
+              <li><a class="transition-colors hover:text-white" href="#catalog">Catalog</a></li>
+              <li><a class="transition-colors hover:text-white" href="#engines">Engines</a></li>
+              <li><a class="transition-colors hover:text-white" href="#quickstart">Quick start</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="mb-4 font-display text-sm font-bold text-white">Catalog</h4>
+            <ul class="space-y-2.5 text-sm text-slate-400">
+              <li><a class="transition-colors hover:text-white" href="https://github.com/DevSecOpsOn/awesome-stack/tree/main/prometheus" rel="noopener noreferrer" target="_blank">Observability</a></li>
+              <li><a class="transition-colors hover:text-white" href="https://github.com/DevSecOpsOn/awesome-stack/tree/main/vault" rel="noopener noreferrer" target="_blank">Security</a></li>
+              <li><a class="transition-colors hover:text-white" href="https://github.com/DevSecOpsOn/awesome-stack/tree/main/droneci" rel="noopener noreferrer" target="_blank">CI/CD</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="mb-4 font-display text-sm font-bold text-white">Resources</h4>
+            <ul class="space-y-2.5 text-sm text-slate-400">
+              <li><a class="transition-colors hover:text-white" href="https://github.com/DevSecOpsOn/awesome-stack#readme" rel="noopener noreferrer" target="_blank">README</a></li>
+              <li><a class="transition-colors hover:text-white" href="https://github.com/DevSecOpsOn/awesome-stack/blob/main/Makefile" rel="noopener noreferrer" target="_blank">Makefile reference</a></li>
+              <li><a class="transition-colors hover:text-white" href="https://github.com/DevSecOpsOn/awesome-stack/tree/main/docs" rel="noopener noreferrer" target="_blank">Docs</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="mb-4 font-display text-sm font-bold text-white">Community</h4>
+            <ul class="space-y-2.5 text-sm text-slate-400">
+              <li><a class="transition-colors hover:text-white" href="https://github.com/DevSecOpsOn/awesome-stack" rel="noopener noreferrer" target="_blank">GitHub</a></li>
+              <li><a class="transition-colors hover:text-white" href="https://github.com/DevSecOpsOn/awesome-stack/issues" rel="noopener noreferrer" target="_blank">Issues</a></li>
+              <li><a class="transition-colors hover:text-white" href="https://github.com/DevSecOpsOn/awesome-stack/pulls" rel="noopener noreferrer" target="_blank">Pull requests</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center justify-between gap-4 pt-8 font-mono text-xs text-slate-400 sm:flex-row">
+          <div class="flex flex-wrap items-center gap-4">
+            <span>© <span id="year">2026</span> awesome-stack contributors</span>
+            <span class="text-white/20">•</span>
+            <span>Built for homelabs and small clusters</span>
+            <span class="text-white/20">•</span>
+            <a class="transition-colors hover:text-white" href="https://github.com/DevSecOpsOn/awesome-stack/blob/main/SECURITY.md" rel="noopener noreferrer" target="_blank">Security</a>
+          </div>
+          <div class="inline-flex items-center gap-2 text-slate-300">
+            <span class="h-2 w-2 animate-pulse rounded-full bg-success"></span>
+            <span>Every stack renders in CI</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      (() => {
+        // Keep the footer honest without a build step.
+        document.getElementById("year").textContent = new Date().getFullYear();
+
+        // Catalog filter: buttons toggle space-separated categories.
+        const tabs = Array.from(document.querySelectorAll(".catalog-tab"));
+        const cards = Array.from(document.querySelectorAll(".stack-card"));
+
+        const applyFilter = (filter) => {
+          tabs.forEach((tab) => {
+            const active = tab.dataset.filter === filter;
+            tab.classList.toggle("text-primary", active);
+            tab.classList.toggle("border-primary", active);
+            tab.classList.toggle("text-slate-400", !active);
+            tab.classList.toggle("border-transparent", !active);
+            tab.setAttribute("aria-pressed", String(active));
+          });
+
+          cards.forEach((card) => {
+            const categories = (card.dataset.category || "").split(/\s+/);
+            card.classList.toggle("hidden", filter !== "All" && !categories.includes(filter));
+          });
+        };
+
+        tabs.forEach((tab) => tab.addEventListener("click", () => applyFilter(tab.dataset.filter)));
+
+        // Copy affordance with a fallback for non-secure contexts.
+        const copyText = async (text) => {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return;
+          }
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.setAttribute("readonly", "");
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand("copy");
+          area.remove();
+        };
+
+        document.addEventListener("click", async (event) => {
+          const button = event.target.closest(".copy-btn");
+          if (!button) return;
+
+          const icon = button.querySelector("use");
+          const original = icon.getAttribute("href");
+
+          try {
+            await copyText(button.dataset.copy || "");
+            icon.setAttribute("href", "#i-check");
+            button.classList.add("text-primary");
+            setTimeout(() => {
+              icon.setAttribute("href", original);
+              button.classList.remove("text-primary");
+            }, 1500);
+          } catch {
+            /* Clipboard blocked: leave the icon untouched. */
+          }
+        });
+
+        // Close the mobile menu after choosing an in-page anchor.
+        const menu = document.querySelector("header details");
+        if (menu) {
+          menu.querySelectorAll("a").forEach((link) => {
+            link.addEventListener("click", () => menu.removeAttribute("open"));
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

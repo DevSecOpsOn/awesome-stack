@@ -1,0 +1,26 @@
+---
+# yamllint keeps the catalog readable without fighting the existing style:
+# long Traefik label lists, comments used as section dividers, and YAML anchors
+# are all intentional. Duplicate keys stay enabled because they silently
+# overwrite values when a stack is rendered.
+extends: default
+
+ignore: |
+  .git/
+  .stitch/
+  site/node_modules/
+  site/dist/
+
+rules:
+  line-length: disable
+  document-start: disable
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation: disable
+  indentation:
+    spaces: 2
+    indent-sequences: whatever
+    check-multi-line-strings: false
+  truthy:
+    allowed-values: ["true", "false", "on", "off", "yes", "no"]
+    check-keys: false

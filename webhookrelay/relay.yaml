@@ -1,5 +1,3 @@
-
-
 x-traefik-labels: &traefik-labels
   traefik.enable: "false"
 

@@ -105,4 +105,3 @@ services:
       migrate-db:
         condition: service_completed_successfully
     command: run-task-processor
-

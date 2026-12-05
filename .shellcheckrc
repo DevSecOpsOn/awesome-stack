@@ -1,0 +1,8 @@
+# ShellCheck defaults.
+#
+# Everything runs at warning severity. The three excluded rules are legacy
+# style issues in existing stack scripts (unquoted command substitutions,
+# combined declare/assign, exported-but-locally-unused variables). Errors and
+# every other warning still fail CI.
+severity=warning
+exclude=SC2046,SC2155,SC2034

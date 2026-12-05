@@ -1,10 +1,12 @@
 # Awesome Stack
 
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](https://github.com/pre-commit/pre-commit)
-
-![logo](https://raw.githubusercontent.com/docker-library/docs/471fa6e4cb58062ccbf91afc111980f9c7004981/swarm/logo.png)
+[![CI](https://github.com/DevSecOpsOn/awesome-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/DevSecOpsOn/awesome-stack/actions/workflows/ci.yml)
+[![Pages](https://github.com/DevSecOpsOn/awesome-stack/actions/workflows/pages.yml/badge.svg)](https://devsecopson.github.io/awesome-stack/)
 
 > A curated list of Docker Stack ready to use
+>
+> **Live catalog:** <https://devsecopson.github.io/awesome-stack/>
 
 # Motivation
 
@@ -27,6 +29,8 @@ Make sure you have docker and docker desktop installed
 - [Setup](docs/setup.md) - How to setup and prepare your local environment with necessary tools
 - [Deploying](docs/deploy.md) - How to deploy awesome-stacks in a simple way via `make deploy` or `make devops`
 - [Encrypting](docs/age.md) - How to encrypt sensitive data e.g: passwords, tokens, secrets with age tool
+- [CI and quality gates](docs/ci.md) - What runs on every pull request and how to reproduce it locally
+- [Security policy](SECURITY.md) - How to report issues and rotate pre-existing credentials
 
 
 ### Docker Stack applications with multiple integrated services
@@ -135,6 +139,38 @@ Notes:
   with a warning on Compose engines until their secrets become file-based.
 - `make deploy STACKS="dozzle grafana"` targets a subset; `PRUNE_VOLUMES=1`
   opts into global volume pruning on `make remove-stack`.
+
+### CI and security gates
+
+Every push to `main` and every pull request must pass the `CI` workflow:
+
+- YAML lint with duplicate-key detection across every stack entrypoint.
+- `docker compose config` **and** `docker stack config` rendering for all stacks.
+- ShellCheck, Hadolint and actionlint.
+- Gitleaks secret scan and Trivy IaC/dependency scan, with SARIF uploaded to
+  GitHub code scanning.
+- A weekly scheduled rescan so new advisories surface without a commit.
+
+Reproduce the important parts locally:
+
+```sh
+make lint
+```
+
+Runtime files that must never be committed (`webhookrelay/.env/*.env`,
+`traefik/letsencrypt/acme.json`, `prometheus/config/prometheus-token`,
+`.env.stack`) are created by `scripts/prepare-runtime.sh`, which also runs as
+part of `make prepare`. See [docs/ci.md](docs/ci.md) for the allowlist policy
+and [SECURITY.md](SECURITY.md) for the credential rotation checklist.
+
+The landing page lives in `site/` and is deployed to GitHub Pages by
+`.github/workflows/pages.yml`:
+
+- <https://devsecopson.github.io/awesome-stack/>
+
+Build the artifact locally with `make site` (output in `site/dist/`, no CDN
+JavaScript, compiled Tailwind CSS). See [site/README.md](site/README.md) for the
+Pages setup.
 
 ### Contribute
 

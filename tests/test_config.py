@@ -5,9 +5,17 @@ E2E Test Configuration for Docker Stacks
 
 import os
 import time
-import requests
-import docker
 from pathlib import Path
+
+import pytest
+
+pytestmark = pytest.mark.integration
+
+# This module talks to a live engine and deployed stacks. Skip it when the
+# optional integration dependencies are not installed (the default CI unit
+# job). Run it explicitly with: pytest -m integration
+pytest.importorskip("requests")
+pytest.importorskip("docker")
 
 class DockerStackTester:
     def __init__(self):

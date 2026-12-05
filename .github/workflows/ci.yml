@@ -1,0 +1,200 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+  schedule:
+    # Weekly re-scan so new advisories surface even without a commit.
+    - cron: "23 4 * * 1"
+
+# Least privilege by default; jobs that publish SARIF opt in explicitly.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  GITLEAKS_VERSION: "8.24.0"
+
+jobs:
+  yaml:
+    name: YAML lint (duplicate keys)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install yamllint
+        run: pip install --quiet yamllint==1.35.1
+      - name: Lint every YAML file
+        run: ./scripts/lint-yaml.sh
+
+  stacks:
+    name: Stack config validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install validator dependencies
+        run: pip install --quiet PyYAML==6.0.2
+      - name: Create git-ignored runtime files
+        run: ./scripts/prepare-runtime.sh
+      - name: Show engine versions
+        run: |
+          docker version --format 'engine {{.Server.Version}}'
+          docker compose version
+      - name: Render every stack (compose + swarm)
+        run: |
+          python scripts/validate_stacks.py --all --compose --stack \
+            --allowlist scripts/ci-allowlist.json
+      - name: Verify the allowlist only contains real stacks
+        run: |
+          python - <<'PY'
+          import json, pathlib, sys
+          stacks = {p.name for p in pathlib.Path('.').iterdir() if p.is_dir() and any(p.glob('*.y*ml'))}
+          data = json.loads(pathlib.Path('scripts/ci-allowlist.json').read_text())
+          unknown = [s for kind in ('compose', 'stack') for s in data.get(kind, {}) if s not in stacks]
+          if unknown:
+              sys.exit(f'allowlist references unknown stack(s): {unknown}')
+          print('allowlist ok')
+          PY
+
+  unit:
+    name: Validator unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install test dependencies
+        run: pip install --quiet PyYAML==6.0.2 pytest==8.3.4
+      - name: Run tests
+        run: pytest -q tests
+
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ShellCheck
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck
+      - name: Lint shell scripts
+        run: |
+          mapfile -t files < <(find . -name '*.sh' -not -path './.git/*' -not -path './site/node_modules/*')
+          printf 'checking %d script(s)\n' "${#files[@]}"
+          shellcheck --format=gcc "${files[@]}"
+
+  hadolint:
+    name: Hadolint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint Dockerfiles
+        run: |
+          docker run --rm -v "$PWD":/repo -w /repo \
+            hadolint/hadolint:v2.12.0-alpine \
+            sh -c 'find . -name "Dockerfile*" -not -path "./.git/*" -exec hadolint --failure-threshold error {} +'
+
+  actionlint:
+    name: Actions lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install actionlint
+        run: |
+          bash <(curl -sSf https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) 1.7.12
+      - name: Lint workflows
+        run: ./actionlint -color
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install gitleaks
+        run: |
+          curl -sSfL \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" version
+      - name: Detect secrets in the working tree
+        run: |
+          "$RUNNER_TEMP/gitleaks" detect \
+            --source . --no-git --redact --verbose \
+            --config .gitleaks.toml \
+            --report-format sarif \
+            --report-path "$RUNNER_TEMP/gitleaks.sarif"
+      - name: Upload SARIF
+        if: always() && github.event_name != 'pull_request'
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ runner.temp }}/gitleaks.sarif
+          category: gitleaks
+
+  vulnerabilities:
+    name: Vulnerability scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan IaC misconfigurations
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          format: sarif
+          output: ${{ runner.temp }}/trivy-config.sarif
+          skip-dirs: .git,site/node_modules,site/dist,.stitch
+          hide-progress: true
+      - name: Upload misconfiguration SARIF
+        if: always() && github.event_name != 'pull_request'
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ runner.temp }}/trivy-config.sarif
+          category: trivy-config
+      - name: Scan filesystem for vulnerable dependencies
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: sarif
+          output: ${{ runner.temp }}/trivy-vuln.sarif
+          skip-dirs: .git,.stitch
+          hide-progress: true
+      - name: Upload vulnerability SARIF
+        if: always() && github.event_name != 'pull_request'
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ runner.temp }}/trivy-vuln.sarif
+          category: trivy-vuln
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high

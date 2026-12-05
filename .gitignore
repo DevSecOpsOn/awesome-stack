@@ -84,3 +84,12 @@ beszel/.envs
 # homarr
 homarr/data/*
 
+
+# Traefik ACME state and Vault service token: generated locally, never committed
+traefik/letsencrypt/acme.json
+prometheus/config/prometheus-token
+
+# Site build output (source lives in site/)
+site/node_modules/
+site/dist/
+.stitch/
