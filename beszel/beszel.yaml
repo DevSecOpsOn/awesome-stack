@@ -17,7 +17,7 @@ x-traefik-deploy-labels-agent: &traefik-deploy-labels-agent
   <<: *traefik-labels-agent
 
 services:
-  server:
+  beszel-server:
     image: henrygd/beszel:latest
     labels:
       <<: *traefik-labels-server
@@ -54,7 +54,7 @@ services:
     networks:
       - swarm2swarm
 
-  agent:
+  beszel-agent:
     labels:
       <<: *traefik-labels-agent
       autoxpose.enable: "auto"

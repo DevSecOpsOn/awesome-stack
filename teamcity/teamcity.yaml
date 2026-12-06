@@ -17,7 +17,7 @@ x-traefik-deploy-labels-agent: &traefik-deploy-labels-agent
   <<: *traefik-labels-agent
 
 services:
-  server:
+  teamcity-server:
     image: "jetbrains/teamcity-server:2025.07"
     labels:
       <<: *traefik-labels-server
@@ -55,7 +55,7 @@ services:
     networks:
       - swarm2swarm
 
-  agent:
+  teamcity-agent:
     labels:
       <<: *traefik-labels-agent
       autoxpose.enable: "auto"
@@ -80,7 +80,7 @@ services:
         max-size: "200k"
         max-file: "10"
     environment:
-      SERVER_URL: http://teamcity_server:8111
+      SERVER_URL: http://teamcity-server:8111
       DOCKER_IN_DOCKER: start
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock

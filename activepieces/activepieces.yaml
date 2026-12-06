@@ -16,7 +16,7 @@ x-traefik-deploy-labels-worker: &traefik-deploy-labels-worker
   <<: *traefik-labels-worker
 
 services:
-  server:
+  activepieces-server:
     image: activepieces/activepieces:0.70.5
     labels:
       <<: *traefik-labels-server
@@ -81,7 +81,7 @@ services:
     networks:
       - swarm2swarm
 
-  worker:
+  activepieces-worker:
     image: activepieces/activepieces:0.70.5
     labels:
       <<: *traefik-labels-worker
