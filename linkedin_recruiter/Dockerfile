@@ -1,12 +1,12 @@
 # --- Build Stage ---
-FROM python:3.11-slim AS builder
+FROM python:3.15-slim AS builder
 WORKDIR /build
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential libpq-dev && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 RUN pip install --no-cache-dir --user -U -r requirements.txt
 
 # --- Runtime Stage ---
-FROM python:3.11-slim AS runner
+FROM python:3.15-slim AS runner
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends libpq5 && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 10001 --shell /usr/sbin/nologin app
