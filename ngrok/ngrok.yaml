@@ -23,7 +23,7 @@ x-traefik-deploy-labels-github: &traefik-deploy-labels-github
   traefik.swarm.network: "swarm2swarm"
 
 services:
-  bitbucket:
+  ngrok-bitbucket:
     image: ngrok/ngrok:latest
     labels:
       <<: *traefik-labels-bitbucket
@@ -67,7 +67,7 @@ services:
     networks:
       - swarm2swarm
 
-  github:
+  ngrok-github:
     image: ngrok/ngrok:latest
     labels:
       <<: *traefik-labels-github

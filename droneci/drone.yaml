@@ -36,7 +36,7 @@ x-traefik-deploy-labels-runner: &traefik-deploy-labels-runner
   traefik.swarm.lbswarm: "false"
 
 services:
-  server_bitbucket:
+  drone-bitbucket:
     image: drone/drone:2
     labels:
       <<: *traefik-labels-server_bitbucket
@@ -80,7 +80,7 @@ services:
     networks:
       - swarm2swarm
 
-  server_github:
+  drone-github:
     image: drone/drone:2
     labels:
       <<: *traefik-labels-server_github
@@ -107,10 +107,8 @@ services:
           memory: 500M
     environment:
       - DRONE_SERVER_HOST=${TRAEFIK_HUB_GH}
-      # GitHub credentials
       - DRONE_GITHUB_CLIENT_ID=${DRONE_GITHUB_CLIENT_ID}
       - DRONE_GITHUB_CLIENT_SECRET=${DRONE_GITHUB_CLIENT_SECRET}
-      # PostgreSQL credentials
       - DRONE_DATABASE_DRIVER=postgres
       - DRONE_DATABASE_DATASOURCE=postgres://root:${DOCKER_SECRET_DB}@postgres:5432/drone_github?sslmode=disable
     env_file:
@@ -121,7 +119,7 @@ services:
     networks:
       - swarm2swarm
 
-  runner:
+  drone-runner:
     labels:
       <<: *traefik-labels-runner
       autoxpose.enable: "auto"

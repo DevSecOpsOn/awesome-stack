@@ -10,7 +10,7 @@ x-traefik-deploy-labels: &traefik-deploy-labels
   traefik.swarm.lbswarm: "false"
 
 services:
-  server:
+  atuin-server:
     image: ghcr.io/atuinsh/atuin:latest
     labels:
       <<: *traefik-labels

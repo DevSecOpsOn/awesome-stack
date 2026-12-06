@@ -67,13 +67,33 @@ else
 $(error Unsupported ENGINE '$(ENGINE)': use docker, kiri or podman)
 endif
 
+# -----------------------------------------------------------------------------
+# Engine API socket that stacks such as watchtower bind-mount.
+# Docker, Kiri and Podman expose different sockets; resolve the one that
+# belongs to the engine running the stack and export it for interpolation.
+# Override for custom KIRI_SOCKET / rootless Docker:
+#   make ENGINE=kiri devsecops DOCKER_SOCK_PATH=/custom/docker.sock
+# -----------------------------------------------------------------------------
+ifeq ($(ENGINE),kiri)
+DOCKER_SOCK_PATH ?= $(shell $(ENGINE_BIN) context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null | sed -n 's|^unix://||p' | head -n 1)
+DOCKER_SOCK_PATH := $(if $(strip $(DOCKER_SOCK_PATH)),$(DOCKER_SOCK_PATH),$(if $(filter Darwin,$(shell uname -s)),$(HOME)/.kiri/run/docker.sock,/run/kiri/docker.sock))
+else ifeq ($(ENGINE),podman)
+PODMAN_SOCK_PATH := $(shell $(PODMAN_CLI) info --format '{{.Host.RemoteSocket.Path}}' 2>/dev/null | grep -E '^/' | head -n 1)
+DOCKER_SOCK_PATH ?= $(PODMAN_SOCK_PATH)
+DOCKER_SOCK_PATH := $(if $(strip $(DOCKER_SOCK_PATH)),$(DOCKER_SOCK_PATH),/run/podman/podman.sock)
+else
+DOCKER_SOCK_PATH ?= $(shell printf '%s\n' "$(DOCKER_HOST)" | sed -n 's|^unix://||p' | head -n 1)
+DOCKER_SOCK_PATH := $(if $(strip $(DOCKER_SOCK_PATH)),$(DOCKER_SOCK_PATH),/var/run/docker.sock)
+endif
+export DOCKER_SOCK_PATH
+
 # Stack list
 AI := n8n ollama
 AIML := aiml
 PROXY := traefik ngrok autoxpose
 DATABASES := db redis inngest
 DOCS := hedgedoc
-CI_CD := droneci harness
+CI_CD := droneci harness watchtower
 CLOUD := ministack miniblue
 INFRA := consul runatlantis sablier
 MONITORING := dozzle dockhand grafana prometheus
@@ -84,7 +104,7 @@ VCS := gogs gitea
 SECURITY := vault keycloak passbolt
 BACKUP := repliqate
 STORAGE := minio
-MINIMAL :=  $(DATABASES) $(STORAGE) $(MONITORING) $(OBSERVABILITY) $(SECURITY) gitea runatlantis sablier traefik
+MINIMAL :=  $(DATABASES) $(STORAGE) $(MONITORING) $(OBSERVABILITY) $(SECURITY) gitea harness runatlantis sablier traefik watchtower
 DEVOPS := $(AI) $(PROXY) $(DATABASES) $(CI_CD) $(CLOUD) $(PAAS) $(INFRA) $(PORTALS) $(MONITORING) $(OBSERVABILITY) $(VCS) $(STORAGE)
 DEVSECOPS := $(DEVOPS) $(SECURITY)
 HOSTS_VERSION := v20
@@ -257,6 +277,7 @@ engines:
 	@echo "Compose CLI     : $(COMPOSE_BIN)"
 	@echo "Swarm support   : $(if $(filter 1,$(SWARM_SUPPORT)),yes,no)"
 	@echo "Network driver  : $(NETWORK_DRIVER)"
+	@echo "Docker socket   : $(DOCKER_SOCK_PATH)"
 	@echo "Docker context  : $(DOCKER_CTX)$(if $(strip $(DOCKER_ENGINE_CTX)), -> using $(strip $(DOCKER_ENGINE_CTX)),)"
 	@echo "Detected CLIs   : docker=$(if $(DOCKER_CLI),$(DOCKER_CLI),-), kiri=$(if $(KIRI_CLI),$(KIRI_CLI),-), podman=$(if $(PODMAN_CLI),$(PODMAN_CLI),-)"
 

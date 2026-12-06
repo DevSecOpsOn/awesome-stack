@@ -17,7 +17,7 @@ x-traefik-deploy-labels-insight: &traefik-deploy-labels-insight
   traefik.swarm.network: "swarm2swarm"
 
 services:
-  server:
+  redis_server:
     image: redis:7.4-alpine
     labels:
       <<: *traefik-labels-server
@@ -54,7 +54,7 @@ services:
     networks:
       - swarm2swarm
 
-  insight:
+  redis_insight:
     image: redis/redisinsight:latest
     labels:
       <<: *traefik-labels-insight

@@ -19,7 +19,7 @@ x-traefik-deploy-labels-agent1: &traefik-deploy-labels-agent1
   <<: *traefik-labels-agent1
 
 services:
-  server:
+  gocd-server:
     image: gocd/gocd-server:v25.3.0
     labels:
       <<: *traefik-labels-server
@@ -53,7 +53,7 @@ services:
     networks:
       - swarm2swarm
 
-  agent1:
+  gocd-runner:
     image: gocd/gocd-agent-alpine:v25.3.0
     labels:
       <<: *traefik-labels-agent1

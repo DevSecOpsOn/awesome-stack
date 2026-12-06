@@ -16,7 +16,7 @@ x-traefik-deploy-labels-client: &traefik-deploy-labels-client
   <<: *traefik-labels-client
 
 services:
-  server:
+  consul-server:
     labels:
       <<: *traefik-labels-server
       autoxpose.enable: "auto"
@@ -59,7 +59,7 @@ services:
     networks:
       - swarm2swarm
 
-  client:
+  consul-client:
     labels:
       <<: *traefik-labels-client
       autoxpose.enable: "auto"

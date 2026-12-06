@@ -135,6 +135,12 @@ Notes:
 - Traefik routing labels are mirrored from `deploy.labels` to the service-level
   `labels` (all Traefik labels except the `traefik.swarm.*` ones), so the
   Docker provider in Kiri/Podman discovers and routes services without Swarm.
+- Stacks that need the Engine API (e.g. `watchtower`) mount
+  `${DOCKER_SOCK_PATH}`. The Makefile resolves it per engine — Docker uses
+  `/var/run/docker.sock`, Kiri uses its own context socket
+  (`~/.kiri/run/docker.sock` on macOS, `/run/kiri/docker.sock` on Linux) — and
+  exports it to `docker compose`/`docker stack deploy`. Override it with
+  `DOCKER_SOCK_PATH=...` when you use a custom `KIRI_SOCKET` or rootless Docker.
 - Stacks that declare Swarm external secrets (`gogs`, `prometheus`) are skipped
   with a warning on Compose engines until their secrets become file-based.
 - `make deploy STACKS="dozzle grafana"` targets a subset; `PRUNE_VOLUMES=1`

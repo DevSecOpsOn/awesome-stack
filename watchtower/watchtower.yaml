@@ -39,8 +39,17 @@ services:
       options:
         max-size: "200k"
         max-file: "10"
+    environment:
+      WATCHTOWER_INCLUDE_RESTARTING: true
+      WATCHTOWER_REMOVE_VOLUMES: true
+      WATCHTOWER_CLEANUP: true
+      WATCHTOWER_TRACE: true
+      WATCHTOWER_DEBUG: true
+      WATCHTOWER_LOG_LEVEL: debug
+      WATCHTOWER_TIMEOUT: 60
+    command: --interval 30
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
       - swarm2swarm
 

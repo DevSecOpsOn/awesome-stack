@@ -11,7 +11,7 @@ x-traefik-deploy-labels: &traefik-deploy-labels
   traefik.swarm.network: "swarm2swarm"
 
 services:
-  server:
+  vault-server:
     image: hashicorp/vault:1.20
     labels:
       <<: *traefik-labels

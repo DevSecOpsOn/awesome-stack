@@ -11,7 +11,7 @@ x-traefik-deploy-labels: &traefik-deploy-labels
   traefik.swarm.network: "swarm2swarm"
 
 services:
-  server:
+  ollama-server:
     image: ollama/ollama
     labels:
       <<: *traefik-labels

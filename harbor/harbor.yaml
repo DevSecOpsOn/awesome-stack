@@ -17,7 +17,7 @@ x-traefik-deploy-labels-jobservice: &traefik-deploy-labels-jobservice
   <<: *traefik-labels-jobservice
 
 services:
-  core:
+  harbor-core:
     image: goharbor/harbor-core:v2.15.0
     labels:
       <<: *traefik-labels-core
@@ -57,13 +57,13 @@ services:
       - POSTGRESQL_PASSWORD=${DOCKER_SECRET_DB}
       - POSTGRESQL_DATABASE=registry
       - POSTGRESQL_SSLMODE=disable
-      - REGISTRY_URL=http://harbor_registry:5000
-      - TOKEN_SERVICE_URL=http://harbor_core:8080/service/token
+      - REGISTRY_URL=http://harbor-registry:5000
+      - TOKEN_SERVICE_URL=http://harbor-core:8080/service/token
       - HARBOR_ADMIN_PASSWORD=${HARBOR_ADMIN_PASSWORD}
       - EXT_ENDPOINT=https://harbor.docker.local
-      - CORE_URL=http://harbor_core:8080
-      - JOBSERVICE_URL=http://harbor_jobservice:8080
-      - REGISTRY_CONTROLLER_URL=http://harbor_registryctl:8080
+      - CORE_URL=http://harbor-core:8080
+      - JOBSERVICE_URL=http://harbor-jobservice:8080
+      - REGISTRY_CONTROLLER_URL=http://harbor-registryctl:8080
       - REGISTRY_CREDENTIAL_USERNAME=harbor_registry_user
       - REGISTRY_CREDENTIAL_PASSWORD=${HARBOR_REGISTRY_SECRET}
       - WITH_CHARTMUSEUM=false
@@ -83,7 +83,7 @@ services:
     networks:
       - swarm2swarm
 
-  jobservice:
+  harbor-jobservice:
     labels:
       <<: *traefik-labels-jobservice
       autoxpose.enable: "auto"
@@ -113,8 +113,8 @@ services:
     environment:
       - CORE_SECRET=${HARBOR_CORE_SECRET}
       - JOBSERVICE_SECRET=${HARBOR_JOBSERVICE_SECRET}
-      - CORE_URL=http://harbor_core:8080
-      - REGISTRY_CONTROLLER_URL=http://harbor_registryctl:8080
+      - CORE_URL=http://harbor-core:8080
+      - REGISTRY_CONTROLLER_URL=http://harbor-registryctl:8080
       - JOBSERVICE_WEBHOOK_JOB_MAX_RETRY=3
       - JOBSERVICE_WEBHOOK_JOB_HTTP_CLIENT_TIMEOUT=3
       - REDIS_URL=redis://:${DOCKER_SECRET_DB}@redis_server:6379/1?idle_timeout_seconds=30
@@ -123,7 +123,7 @@ services:
     networks:
       - swarm2swarm
 
-  registry:
+  harbor-registry:
     labels:
       <<: *traefik-labels-jobservice
       autoxpose.enable: "auto"
@@ -159,7 +159,7 @@ services:
     networks:
       - swarm2swarm
 
-  registryctl:
+  harbor-registryctl:
     labels:
       <<: *traefik-labels-jobservice
       autoxpose.enable: "auto"
