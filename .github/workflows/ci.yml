@@ -12,8 +12,10 @@ on:
 
 # Least privilege by default; jobs that publish SARIF opt in explicitly.
 permissions:
+  actions: read
   contents: read
-
+  pull-requests: read
+  security-events: write
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
