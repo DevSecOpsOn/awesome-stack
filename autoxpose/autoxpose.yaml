@@ -49,8 +49,8 @@ services:
         max-file: "10"
     environment:
       - DOCKER_HOST=tcp://docker-proxy:2375
-      - SERVER_IP=${SERVER_IP:-177.192.21.189}
-      - LAN_IP=${LAN_IP:-192.168.0.18}
+    env_file:
+      - ../.env.stack
     ports:
       - "4949:3000"
     volumes:
