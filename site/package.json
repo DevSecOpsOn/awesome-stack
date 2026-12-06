@@ -10,6 +10,6 @@
     "watch": "tailwindcss -c tailwind.config.js -i input.css -o dist/assets/app.css --watch"
   },
   "devDependencies": {
-    "tailwindcss": "3.4.17"
+    "tailwindcss": "4.3.5"
   }
 }
