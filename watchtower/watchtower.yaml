@@ -45,9 +45,9 @@ services:
       WATCHTOWER_CLEANUP: true
       WATCHTOWER_TRACE: true
       WATCHTOWER_DEBUG: true
-      WATCHTOWER_LOG_LEVEL: debug
+      WATCHTOWER_LOG_LEVEL: ${LOG_LEVEL:-info}
       WATCHTOWER_TIMEOUT: 60
-    command: --interval 30
+      WATCHTOWER_POLL_INTERVAL: 86400 # (24 hours)
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
