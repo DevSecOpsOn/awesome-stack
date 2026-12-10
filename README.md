@@ -61,6 +61,7 @@ reverse proxy
  that secures, protects and accelerates your applications and network services, no matter where you run them. ngrok supports delivering HTTP, TLS or TCP-based applications.
 - [openstack](openstack) - OpenStack is a set of software components that provide common services for cloud infrastructure.
 - [opentelemetry](opentelemetry) - OpenTelemetry is a collection of tools, APIs, and SDKs. You can use it to instrument, generate, collect, and export telemetry data (metrics, logs, and traces) to help you analyze your software's performance and behavior.
+- [openhands](openhands) - OpenHands Agent Canvas: autonomous AI coding agent with persistent settings volume and host project bind-mount.
 - [passbolt](passbolt) - Passbolt is a free and open source password manager that allows team members to store and share credentials securely.
 - [portainer](portainer) - Effortless Container Management for Kubernetes, Docker and Podman · Portainer is a universal container management platform.
 - [prometheus + grafana stack](prometheus) - An open-source monitoring system with a dimensional data model, flexible query language, efficient time series database and modern alerting approach.
