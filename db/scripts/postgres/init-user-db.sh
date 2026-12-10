@@ -14,6 +14,13 @@ psql -v ON_ERROR_STOP=0 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-E
 	\$\$;
 EOSQL
 
+# pdf2ofx database and user
+psql -v ON_ERROR_STOP=0 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
+	CREATE USER pdf2ofx WITH PASSWORD 'pdf2ofx_password';
+	CREATE DATABASE pdf2ofx OWNER pdf2ofx;
+	GRANT ALL PRIVILEGES ON DATABASE pdf2ofx TO pdf2ofx;
+EOSQL
+
 # keycloak database and user
 psql -v ON_ERROR_STOP=0 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
 	CREATE USER keycloak WITH PASSWORD 'keycloak_password';

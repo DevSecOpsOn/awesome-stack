@@ -1,0 +1,38 @@
+# Copy to .github/workflows/orunassa-repair.yml and copy ci_trigger.py to .orunassa/.
+# The repository still needs its canonical scripts/verify.sh and build setup.
+name: orunassa-repair-intake
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, develop]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify-and-report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Canonical verification
+        id: verify
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          bash scripts/verify.sh 2>&1 | tee repair-verification.log
+      - name: Signed repair request
+        if: steps.verify.outcome == 'failure'
+        env:
+          REPAIR_WEBHOOK_URL: ${{ secrets.REPAIR_WEBHOOK_URL }}
+          REPAIR_WEBHOOK_SECRET: ${{ secrets.REPAIR_WEBHOOK_SECRET }}
+        run: |
+          python3 .orunassa/ci_trigger.py \
+            --repository "https://github.com/${{ github.repository }}.git" \
+            --commit "${{ github.sha }}" \
+            --log-file repair-verification.log
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repair-verification-${{ github.sha }}
+          path: repair-verification.log
+          retention-days: 7
