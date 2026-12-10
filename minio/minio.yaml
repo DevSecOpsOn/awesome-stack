@@ -23,9 +23,6 @@ services:
         <<: *traefik-deploy-labels
         sablier.enable: "false"
         sablier.group: "storage"
-        # - traefik.http.routers.minio_api.entrypoints=web,websecure
-        # - traefik.http.routers.minio_api.rule=Host(`s3.docker.local`)
-        # - traefik.http.services.minio_api.loadbalancer.server.port=9000
       replicas: 1
       mode: replicated
       update_config:

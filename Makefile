@@ -88,7 +88,7 @@ endif
 export DOCKER_SOCK_PATH
 
 # Stack list
-AI := n8n ollama
+AI := n8n ollama openhands
 AIML := aiml
 PROXY := traefik ngrok autoxpose
 DATABASES := db redis inngest
@@ -122,7 +122,7 @@ EXTERNAL_VOLUMES := letsencrypt beszel_data beszel_agent_data hedgedoc uploads
 define HOST_ENTRIES
 #### docker-stack: $(HOSTS_VERSION) ####
 # AI
-127.0.0.1 activepieces.docker.local n8n.docker.local hedgedoc.docker.local ollama.docker.local
+127.0.0.1 activepieces.docker.local n8n.docker.local hedgedoc.docker.local ollama.docker.local openhands.docker.local
 # AI/ML
 127.0.0.1 langchain.docker.local qwen.docker.local pytorch.docker.local tensorflow.docker.local airflow.docker.local
 # Databases
