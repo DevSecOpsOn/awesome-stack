@@ -108,9 +108,9 @@ services:
       COOKIE_SAME_SITE: "${FLAGSMITH_COOKIE_SAME_SITE:-lax}"
       PREVENT_SIGNUP: "${FLAGSMITH_PREVENT_SIGNUP:-false}"
       DISABLE_ANALYTICS_FEATURES: "${FLAGSMITH_DISABLE_ANALYTICS_FEATURES:-false}"
-    depends_on:
-      backend:
-        condition: service_healthy
+    # depends_on:
+    #   backend:
+    #     condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
       interval: 30s
@@ -139,9 +139,9 @@ services:
       <<: *flagsmith-api-env
       SERVICE_NAME: flagsmith-backend
       SERVICE_TAGS: "feature-flags,backend,api"
-    depends_on:
-      migrate-db:
-        condition: service_completed_successfully
+    # depends_on:
+    #   migrate-db:
+    #     condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "flagsmith", "healthcheck", "tcp"]
       interval: 30s
@@ -177,9 +177,9 @@ services:
     environment:
       <<: *flagsmith-api-env
       SERVICE_NAME: flagsmith-task-processor
-    depends_on:
-      migrate-db:
-        condition: service_completed_successfully
+    # depends_on:
+    #   migrate-db:
+    #     condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import sys; sys.exit(0 if b'run-task-processor' in open('/proc/1/cmdline', 'rb').read() else 1)"]
       interval: 30s
