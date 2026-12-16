@@ -14,6 +14,13 @@ psql -v ON_ERROR_STOP=0 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-E
 	\$\$;
 EOSQL
 
+# flagsmith database and user
+psql -v ON_ERROR_STOP=0 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
+	CREATE USER flagsmith WITH PASSWORD 'flagsmith_password';
+	CREATE DATABASE flagsmith OWNER flagsmith;
+	GRANT ALL PRIVILEGES ON DATABASE flagsmith TO flagsmith;
+EOSQL
+
 # pdf2ofx database and user
 psql -v ON_ERROR_STOP=0 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
 	CREATE USER pdf2ofx WITH PASSWORD 'pdf2ofx_password';

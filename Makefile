@@ -11,6 +11,7 @@
 #   make ENGINE=kiri devsecops
 #   make ENGINE=podman deploy
 #   make engines            			# show what was detected and what it supports
+#
 # =============================================================================
 
 DOCKER_CLI := $(shell command -v docker 2>/dev/null)
@@ -27,6 +28,7 @@ ENGINE ?= $(shell \
   if [ -n "$(KIRI_CLI)" ] && $(KIRI_CLI) --version >/dev/null 2>&1; then echo kiri; exit 0; fi; \
   if [ -n "$(PODMAN_CLI)" ] && $(PODMAN_CLI) info >/dev/null 2>&1; then echo podman; exit 0; fi; \
   echo docker)
+
 ENGINE := $(strip $(ENGINE))
 
 ENV_FILE := .env.stack
@@ -36,8 +38,12 @@ ENGINE_DESC    := Docker (Swarm)
 SWARM_SUPPORT  := 1
 NETWORK_DRIVER := overlay
 DEPLOY_MODE    := swarm
+
+#######################################################################################
 # If the caller forced ENGINE=docker while the global context is Kiri, pick a
 # real Docker context so swarm commands do not hit the Kiri socket.
+#######################################################################################
+
 DOCKER_ENGINE_CTX := $(if $(findstring kiri,$(DOCKER_CTX)),$(shell for c in desktop-linux default; do $(DOCKER_CLI) context inspect $$c >/dev/null 2>&1 && { echo $$c; break; }; done),$(DOCKER_CTX))
 ENGINE_BIN     := $(DOCKER_CLI) $(if $(strip $(DOCKER_ENGINE_CTX)),--context $(strip $(DOCKER_ENGINE_CTX)))
 COMPOSE_BIN    := $(ENGINE_BIN) compose
@@ -74,6 +80,7 @@ endif
 # Override for custom KIRI_SOCKET / rootless Docker:
 #   make ENGINE=kiri devsecops DOCKER_SOCK_PATH=/custom/docker.sock
 # -----------------------------------------------------------------------------
+
 ifeq ($(ENGINE),kiri)
 DOCKER_SOCK_PATH ?= $(shell $(ENGINE_BIN) context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null | sed -n 's|^unix://||p' | head -n 1)
 DOCKER_SOCK_PATH := $(if $(strip $(DOCKER_SOCK_PATH)),$(DOCKER_SOCK_PATH),$(if $(filter Darwin,$(shell uname -s)),$(HOME)/.kiri/run/docker.sock,/run/kiri/docker.sock))
@@ -87,7 +94,9 @@ DOCKER_SOCK_PATH := $(if $(strip $(DOCKER_SOCK_PATH)),$(DOCKER_SOCK_PATH),/var/r
 endif
 export DOCKER_SOCK_PATH
 
-# Stack list
+##########################
+# Docker Stack list
+##########################
 AI := n8n ollama openhands
 AIML := aiml
 PROXY := traefik ngrok autoxpose
@@ -104,10 +113,14 @@ VCS := gogs gitea
 SECURITY := vault keycloak passbolt
 BACKUP := repliqate
 STORAGE := minio
-MINIMAL :=  $(DATABASES) $(STORAGE) $(MONITORING) $(OBSERVABILITY) $(SECURITY) gitea harness runatlantis sablier traefik watchtower
+MINIMAL :=  $(DATABASES) $(STORAGE) $(MONITORING) $(OBSERVABILITY) $(SECURITY) gitea harness runatlantis sablier traefik watchtower openhands
 DEVOPS := $(AI) $(PROXY) $(DATABASES) $(CI_CD) $(CLOUD) $(PAAS) $(INFRA) $(PORTALS) $(MONITORING) $(OBSERVABILITY) $(VCS) $(STORAGE)
 DEVSECOPS := $(DEVOPS) $(SECURITY)
-HOSTS_VERSION := v20
+
+################################
+# Increment 887
+
+HOSTS_VERSION := v21
 
 # Resources to prune (volumes are opt-in: volume prune is global and destructive)
 PRUNE_VOLUMES ?= 0
@@ -122,7 +135,7 @@ EXTERNAL_VOLUMES := letsencrypt beszel_data beszel_agent_data hedgedoc uploads
 define HOST_ENTRIES
 #### docker-stack: $(HOSTS_VERSION) ####
 # AI
-127.0.0.1 activepieces.docker.local n8n.docker.local hedgedoc.docker.local ollama.docker.local openhands.docker.local
+127.0.0.1 activepieces.docker.local n8n.docker.local hedgedoc.docker.local ollama.docker.local openhands.docker.local openhands-api.docker.local
 # AI/ML
 127.0.0.1 langchain.docker.local qwen.docker.local pytorch.docker.local tensorflow.docker.local airflow.docker.local
 # Databases
@@ -147,6 +160,8 @@ define HOST_ENTRIES
 # Networking stack
 # Security stack
 127.0.0.1 vault.docker.local passbolt.docker.local bitor.docker.local
+# Feature management stack
+127.0.0.1 flagsmith.docker.local flagsmith-api.docker.local
 # Storage stack
 127.0.0.1 minio.docker.local s3.docker.local openio.docker.local repliqate.docker.local
 #### docker-stack ####
