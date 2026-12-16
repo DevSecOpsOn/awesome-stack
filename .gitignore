@@ -89,6 +89,9 @@ homarr/data/*
 traefik/letsencrypt/acme.json
 prometheus/config/prometheus-token
 
+# Local autonomous repair credentials
+.orunassa/agent-swarm/assets/repair-runtime/.env
+
 # Site build output (source lives in site/)
 site/node_modules/
 site/dist/

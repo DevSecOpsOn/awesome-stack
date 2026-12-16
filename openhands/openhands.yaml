@@ -1,31 +1,92 @@
-# OpenHands Agent Canvas — https://docs.openhands.dev/openhands/usage/agent-canvas/setup#install-docker
-# Adapted to this repo's Swarm/Traefik conventions: state lives in the
-# `openhands_data` volume (docs: `openhands-data:/home/openhands/.openhands`)
-# and host projects are bind-mounted at /projects (docs: `~/projects:/projects`).
-# Access via Traefik at http://openhands.docker.local/canvas (make update-hosts).
+# OpenHands Agent Canvas — https://docs.openhands.dev/openhands/usage/agent-canvas/setup
+# Split deployment: the frontend proxies API, health, documentation, and socket
+# requests to the backend over their shared Compose network. Canvas therefore
+# uses a same-origin connection; no public backend URL or CORS setup is needed.
+# Enter only LOCAL_BACKEND_API_KEY (OPENHANDS_BACKEND_API_KEY in .env) when asked.
+# The backend is stateful: keep one replica unless its persistence is migrated
+# to an explicitly supported shared/external state backend.
 
-x-traefik-labels: &traefik-labels
+x-traefik-labels-frontend: &traefik-labels-frontend
   traefik.enable: "true"
-  traefik.http.routers.openhands.entrypoints: "web,websecure"
-  traefik.http.routers.openhands.rule: "Host(`openhands.docker.local`)"
-  traefik.http.services.openhands.loadbalancer.server.port: "8000"
+  traefik.http.routers.openhands-frontend.entrypoints: "web,websecure"
+  traefik.http.routers.openhands-frontend.rule: "Host(`${OPENHANDS_FRONTEND_HOST:-openhands.docker.local}`)"
+  traefik.http.services.openhands-frontend.loadbalancer.server.port: "8000"
   traefik.consulcatalog.connect: "false"
 
-x-traefik-deploy-labels: &traefik-deploy-labels
-  <<: *traefik-labels
+x-traefik-deploy-labels-frontend: &traefik-deploy-labels-frontend
+  <<: *traefik-labels-frontend
   traefik.swarm.lbswarm: "false"
   traefik.swarm.network: "swarm2swarm"
 
+x-traefik-labels-backend: &traefik-labels-backend
+  traefik.enable: "true"
+  traefik.http.routers.openhands-backend.entrypoints: "web,websecure"
+  traefik.http.routers.openhands-backend.rule: "Host(`${OPENHANDS_BACKEND_HOST:-openhands-api.docker.local}`)"
+  traefik.http.services.openhands-backend.loadbalancer.server.port: "8000"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-deploy-labels-backend: &traefik-deploy-labels-backend
+  <<: *traefik-labels-backend
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-openhands-image: &openhands-image
+  image: ${OPENHANDS_IMAGE:-ghcr.io/openhands/agent-canvas:1.54.0@sha256:c7ef232b8084c18e211969e050ea32c5345312c65291731330b2845bda7054c4}
+
+x-openhands-logging: &openhands-logging
+  driver: "json-file"
+  options:
+    max-size: "200k"
+    max-file: "10"
+
+x-backend-healthcheck: &backend-healthcheck
+  test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/server_info').then(async r => { if (!r.ok) process.exit(1); const v=(await r.json()).version?.split('.').map(Number); if (!v || v.length !== 3 || v.some(Number.isNaN) || v[0] < 1 || (v[0] === 1 && v[1] < 64)) process.exit(1) }).catch(() => process.exit(1))"]
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 60s
+
 services:
-  openhands:
-    image: ghcr.io/openhands/agent-canvas:latest
+  openhands-frontend:
+    <<: *openhands-image
+    entrypoint: ["tini", "--", "node", "/opt/agent-canvas/static-server.mjs"]
+    command:
+      - --port
+      - "8000"
+      - --host
+      - 0.0.0.0
+      - --dir
+      - /opt/agent-canvas/frontend
+      - --base-path
+      - /canvas
+      - --auth-required
+      - --route
+      - /api/automation=http://openhands-backend:8000
+      - --route
+      - /api=http://openhands-backend:8000
+      - --route
+      - /server_info=http://openhands-backend:8000
+      - --route
+      - /sockets=http://openhands-backend:8000
+      - --route
+      - /alive=http://openhands-backend:8000
+      - --route
+      - /health=http://openhands-backend:8000
+      - --route
+      - /ready=http://openhands-backend:8000
+      - --route
+      - /docs=http://openhands-backend:8000
+      - --route
+      - /redoc=http://openhands-backend:8000
+      - --route
+      - /openapi.json=http://openhands-backend:8000
     labels:
-      <<: *traefik-labels
+      <<: *traefik-labels-frontend
       autoxpose.enable: "auto"
       sablier.enable: "true"
     deploy:
       labels:
-        <<: *traefik-deploy-labels
+        <<: *traefik-deploy-labels-frontend
         sablier.enable: "true"
         sablier.group: "ai"
       mode: replicated
@@ -43,41 +104,76 @@ services:
       resources:
         limits:
           memory: 1G
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "200k"
-        max-file: "10"
+    logging: *openhands-logging
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/canvas').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     environment:
-      SERVICE_NAME: openhands
-      SERVICE_TAGS: "ai,agent,coding"
+      SERVICE_NAME: openhands-frontend
+      SERVICE_TAGS: "ai,agent,coding,frontend"
+      AGENT_CANVAS_DISABLE_TELEMETRY: "${OPENHANDS_DISABLE_TELEMETRY:-1}"
+    depends_on:
+      openhands-backend:
+        condition: service_healthy
+    networks:
+      - swarm2swarm
+
+  openhands-backend:
+    <<: *openhands-image
+    labels:
+      sablier.enable: "true"
+    deploy:
+      labels:
+        sablier.enable: "true"
+        sablier.group: "ai"
+      mode: replicated
+      replicas: 1
+      endpoint_mode: vip
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        order: stop-first
+      restart_policy:
+        condition: any
+        delay: 5s
+        window: 120s
+      resources:
+        limits:
+          memory: 1G
+    logging: *openhands-logging
+    healthcheck: *backend-healthcheck
+    environment:
+      SERVICE_NAME: openhands-backend
+      SERVICE_TAGS: "ai,agent,coding,backend"
+      # PORT: "${OPENHANDS_PORT:-8000}"
+      # Development defaults only; override all three secrets in production.
       OPENHANDS_SUPPRESS_BANNER: 1
-      # Agent Canvas server & security settings (https://docs.openhands.dev/openhands/usage/agent-canvas/overview)
-      PORT: "${PORT:-8000}"
-      LOCAL_BACKEND_API_KEY: "${LOCAL_BACKEND_API_KEY:-}"
-      OH_SECRET_KEY: "${OH_SECRET_KEY:-}"
-      # Docs quickstart sets this to "true" only when the port is published on
-      # loopback (127.0.0.1:8000:8000). Through the Traefik proxy it stays
-      # "false": enter the generated backend key instead (docker exec
-      # <container> cat /home/openhands/.openhands/agent-canvas/api-key.txt).
-      AGENT_CANVAS_ALLOW_LAN_SESSION_KEY: "${AGENT_CANVAS_ALLOW_LAN_SESSION_KEY:-true}"
-      AGENT_CANVAS_DISABLE_TELEMETRY: "${AGENT_CANVAS_DISABLE_TELEMETRY:-true}"
-      # Local Ollama LLM configuration (pulled models: qwen3.8:27b, gemma4:e2b, nemotron-3-nano:30b)
-      LLM_MODEL: "${LLM_MODEL:-ollama/qwen3.8:27b}"
-      LLM_BASE_URL: "${LLM_BASE_URL:-http://host.docker.internal:11434}"
-      LLM_API_KEY: "${LLM_API_KEY:-ollama}"
-    command: --frontend-only
+      LOCAL_BACKEND_API_KEY: "${OPENHANDS_BACKEND_API_KEY:-dev-openhands-backend-key}"
+      OH_SESSION_API_KEYS_0: "${OPENHANDS_BACKEND_API_KEY:-dev-openhands-backend-key}"
+      OH_SECRET_KEY: "${OPENHANDS_SECRET_KEY:-dev-openhands-secret-key}"
+      OH_ALLOW_CORS_ORIGINS_0: "${OPENHANDS_FRONTEND_URL:-http://openhands.docker.local}"
+      AUTOMATION_CORS_ORIGINS: "${OPENHANDS_FRONTEND_URL:-http://openhands.docker.local}"
+      AUTOMATION_BASE_URL: "${OPENHANDS_BACKEND_URL:-http://openhands-backend:8000}"
+      AUTOMATION_KV_SECRET: "${OPENHANDS_AUTOMATION_KV_SECRET:-dev-openhands-automation-key}"
+      AUTOMATION_DB_URL: "${OPENHANDS_AUTOMATION_DB_URL:-}"
+      OH_AGENT_SERVER_VERSION: "${OPENHANDS_AGENT_SERVER_VERSION:-1.69.0}"
+      OH_AUTOMATION_VERSION: "${OPENHANDS_AUTOMATION_VERSION:-1.40.0}"
+      AGENT_CANVAS_DISABLE_TELEMETRY: "${OPENHANDS_DISABLE_TELEMETRY:-1}"
+      LOG_LEVEL: "${OPENHANDS_LOG_LEVEL:-WARNING}"
+      AUTOMATION_LOG_LEVEL: "${OPENHANDS_AUTOMATION_LOG_LEVEL:-WARNING}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-}"
+      LLM_MODEL: "${OPENHANDS_LLM_MODEL:-ollama/qwen3.8:27b}"
+      LLM_BASE_URL: "${OPENHANDS_LLM_BASE_URL:-http://host.docker.internal:11434}"
+      LLM_API_KEY: "${OPENHANDS_LLM_API_KEY:-$OLLAMA_API_KEY}"
     volumes:
       - openhands_data:/home/openhands/.openhands
-      # Host projects the agent may work on. Edit the source path if your
-      # projects live elsewhere; on Linux the directory must be writable by
-      # the in-container user (UID 10001).
-      - ${HOME}/projects/personal/github:/projects/github
-      - ${HOME}/projects/personal/mvps:/projects/mvps
-    # Uncomment to expose the port directly instead of via Traefik (loopback
-    # only, per the OpenHands docs). Not recommended in production.
-    # ports:
-    #   - "8000:8000"
+      - repair-workspaces:/workspaces
+      - ${OPENHANDS_PROJECTS_GITHUB:-${HOME}/projects/personal/github}:/projects/github:ro
+      - ${OPENHANDS_PROJECTS_MVPS:-${HOME}/projects/personal/mvps}:/projects/mvps:ro
     networks:
       - swarm2swarm
 
@@ -90,3 +186,6 @@ networks:
 volumes:
   openhands_data:
     driver: local
+  repair-workspaces:
+    external: true
+    name: orunassa-repair_repair-workspaces
