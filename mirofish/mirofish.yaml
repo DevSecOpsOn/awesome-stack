@@ -1,0 +1,100 @@
+# See https://github.com/666ghj/MiroFish for more information on running MiroFish.
+# Upstream ships a single image that runs the web UI (port 3000) and the API
+# (port 5001) together; uploads persist on the named volume below.
+#
+# Required credentials (export them in the shell before
+# `make deploy STACKS="mirofish"`; never commit real values):
+#   LLM_API_KEY      - API key for any OpenAI-SDK-compatible LLM endpoint
+#   LLM_BASE_URL     - base URL of that endpoint
+#   LLM_MODEL_NAME   - model name (defaults to qwen-plus)
+#   ZEP_API_KEY      - Zep Cloud API key used for the memory graph
+# Optional faster LLM settings (uncomment only when you have them):
+#   LLM_BOOST_API_KEY / LLM_BOOST_BASE_URL / LLM_BOOST_MODEL_NAME
+
+x-traefik-labels: &traefik-labels
+  traefik.enable: "true"
+  traefik.http.routers.mirofish.entrypoints: "web,websecure"
+  traefik.http.routers.mirofish.rule: "Host(`mirofish.docker.local`)"
+  traefik.http.services.mirofish.loadbalancer.server.port: "3000"
+  traefik.consulcatalog.connect: "false"
+
+x-traefik-deploy-labels: &traefik-deploy-labels
+  <<: *traefik-labels
+  traefik.swarm.lbswarm: "false"
+  traefik.swarm.network: "swarm2swarm"
+
+x-mirofish-env: &mirofish-env
+  LLM_API_KEY: "${LLM_API_KEY:-$OLLAMA_API_KEY}"
+  LLM_BASE_URL: "${LLM_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}"
+  LLM_MODEL_NAME: "${LLM_MODEL_NAME:-qwen3.8:27b}"
+  ZEP_API_KEY: "${ZEP_API_KEY:-}"
+  # Browser API calls stay relative so Vite proxies /api to the backend on 5001.
+  VITE_API_BASE_URL: "/"
+  # Vite rejects unknown Host headers; allow the Traefik hostname.
+  __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: "mirofish.docker.local"
+
+services:
+  mirofish:
+    # Upstream only publishes :latest; pin the reviewed digest instead.
+    image: ghcr.io/666ghj/mirofish@sha256:d236402eb35c5abfd68da63be9d19202d619da8803e173e8e34b97731180944a
+    restart: unless-stopped
+    labels:
+      <<: *traefik-labels
+      autoxpose.enable: "auto"
+      sablier.enable: "true"
+    deploy:
+      labels:
+        <<: *traefik-deploy-labels
+        sablier.enable: "true"
+        sablier.group: "ai"
+      mode: replicated
+      replicas: 1
+      endpoint_mode: vip
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        order: stop-first
+      # restart_policy:
+      #   condition: any
+      #   delay: 5s
+      #   max_attempts: 5
+      #   window: 120s
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 2G
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "200k"
+        max-file: "10"
+    environment:
+      <<: *mirofish-env
+    volumes:
+      - mirofish_uploads:/app/backend/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5001/health', timeout=5).status == 200 else 1)\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    # Uncomment the following lines to expose MiroFish ports directly
+    # ports:
+    #   - "3000:3000"
+    #   - "5001:5001"
+    networks:
+      - swarm2swarm
+
+volumes:
+  mirofish_uploads:
+    driver: local
+
+networks:
+  compose2swarm:
+    external: true
+  swarm2swarm:
+    external: true

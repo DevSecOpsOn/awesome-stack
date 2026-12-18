@@ -80,6 +80,7 @@ reverse proxy
 - [haproxy](haproxy)
 - [linkerd](linkerd)
 - [localstack](localstack)
+- [mirofish](mirofish) - Swarm-intelligence simulation engine that builds a parallel digital world from seed material and predicts outcomes with LLM agents.
 - [nginx](nginx)
 - [mongodb](mongodb)
 - [traefik](traefik)
